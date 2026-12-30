@@ -1,16 +1,18 @@
-// One-word English -> Turkish meaning from the Looptions Worker (Microsoft Translator free tier + cache). Words only, never a sentence.
+// Turkish meaning of one English word. Order (DS.translateChain): the Cloudflare model through the Looptions Worker, the phone's own
+// translator, then Azure through the same Worker. Only a single word is ever sent, never a sentence.
 import { Platform } from 'react-native';
 import { DS } from '../engine';
-import { addStats, getTranslations, putTranslation, takeStats } from './store';
+import { getTranslations, putTranslation } from './store';
 
 // Set EXPO_PUBLIC_LOOKUP_URL (see .env.example) to the address of your own translation worker.
 const URL = process.env.EXPO_PUBLIC_LOOKUP_URL ?? '';
 
-// Keys are the lower-case word.
+// Keys are `ai:word` or `ms:word`: the engine asked and the lower-case word. A slow Worker gives way to the next step after 5 s.
 const fetcher = DS.limitedFetcher(async (key: string) => {
+  const [engine, text] = key.split(':');
   const r = await fetch(URL, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text: key, from: 'en', to: 'tr' }), signal: AbortSignal.timeout(8000),
+    body: JSON.stringify({ text, from: 'en', to: 'tr', engine }), signal: AbortSignal.timeout(5000),
   });
   const j = await r.json();
   if (!j.text) throw new Error(j.error || 'empty');
@@ -37,18 +39,6 @@ async function onDevice(word: string): Promise<string | null> {
   } catch { return null; }
 }
 
-// Anonymous totals (never words) are reported once 20 lookups have piled up; a failed report is put back.
-async function count(kind: 'device' | 'worker') {
-  const s = await addStats({ device: +(kind === 'device'), worker: +(kind === 'worker') });
-  if (s.device + s.worker < 20) return;
-  const t = await takeStats();
-  if (t.device + t.worker === 0) return; // a concurrent lookup already reported
-  try {
-    const r = await fetch(URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stats: t }), signal: AbortSignal.timeout(8000) });
-    if (!r.ok) throw new Error();
-  } catch { addStats(t).catch(() => {}); }
-}
-
 /** Download the en->tr model ahead of the first lookup (iOS asks the user, Android downloads silently). Safe to call repeatedly; failures are ignored. */
 export function prepareOnDevice(): void {
   const e = engine();
@@ -57,18 +47,16 @@ export function prepareOnDevice(): void {
   else e.onTranslateTask({ input: 'hello', sourceLangCode: 'en', targetLangCode: 'tr' }).catch(() => {});
 }
 
-/** Turkish meaning of an English `word`, or null when it cannot be had (offline, quota, unknown). */
+/** Turkish meaning of an English `word`, or null when it cannot be had (offline without the phone's model, quota, unknown). */
 export async function lookup(word: string, urgent = false): Promise<string | null> {
   const w = word.toLowerCase();
   const cached = (await getTranslations())[w];
   if (cached) return cached;
-  const local = await onDevice(w);
-  if (local) { putTranslation(w, local).catch(() => {}); count('device').catch(() => {}); return local; }
-  if (!URL || !DS.isSingleWord(w)) return null; // copyright: a book is never sent out in pieces larger than one word
-  count('worker').catch(() => {});
-  try {
-    const text: string = await fetcher.get(w, urgent);
-    putTranslation(w, text).catch(() => {});
-    return text;
-  } catch { return null; }
+  const remote = URL && DS.isSingleWord(w); // copyright: a book is never sent out in pieces larger than one word
+  const ask = (engine: 'ai' | 'ms') => async () => (remote ? ((await fetcher.get(`${engine}:${w}`, urgent)) as string) : null);
+  const found = await DS.translateChain({ ai: ask('ai'), device: () => onDevice(w), ms: ask('ms') });
+  if (!found) return null;
+  // The phone's answer is a stand-in: it is not kept, so the better one is asked for again next time.
+  if (found.from !== 'device') putTranslation(w, found.text).catch(() => {});
+  return found.text;
 }

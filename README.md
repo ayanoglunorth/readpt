@@ -13,7 +13,7 @@ Vocabulary apps teach words from a list somebody else chose. readpt starts from 
 - Scans pages of a paper book: the document scanner straightens and crops each page and on-device text recognition reads it. More pages can be added to the same book later. The page images are deleted as soon as their text is read.
 - Lets you pick a page range by typing two numbers, tapping a length preset, or touching a map of the whole book. The map shows what you have already read.
 - Quizzes you on the words from those pages before you read them.
-- Translates a tapped word on the device when it can (ML Kit on Android, Apple Translation on iOS 18 and later). Otherwise it asks a small translation service for that single word.
+- Translates a tapped word: first Cloudflare Workers AI through a small translation service, then the phone's own translator (ML Kit on Android, Apple Translation on iOS 18 and later) when that cannot be reached, then Microsoft Translator.
 - Reads the page aloud with the phone's text-to-speech.
 - Follows your voice as you read aloud, with on-device speech recognition (Android 13 and later).
 - Saves words with their sentence, and schedules them for review at growing intervals. Exports to CSV and Anki.
@@ -26,8 +26,7 @@ The quiz, level test and review logic lives in `engine/`, plain JavaScript with 
 A book is copyrighted, so its text stays on the phone.
 
 - Page scanning, text recognition, on-device translation and voice following run on the phone. Voice following is off when the phone has no offline speech model. Voices marked as network voices are not offered.
-- The one thing sent out is a single word, when the phone cannot translate it itself. `src/lookup.ts` refuses to send anything longer. The translation worker answers with Cloudflare Workers AI or Microsoft Translator.
-- The worker also receives anonymous totals of how many lookups were answered on the phone and by the worker.
+- The one thing sent out is a single word, to be translated. `src/lookup.ts` refuses to send anything longer.
 - Book text is left out of Android's cloud backup (`plugins/backup-rules.js`). Saved words, each with its sentence, are backed up to your Google account like other app data. A direct phone-to-phone transfer copies everything.
 - ML Kit (scanning, text recognition, translation) processes on the phone and sends Google usage metrics such as device information and performance, not images or text.
 
@@ -45,7 +44,7 @@ npx expo run:android       # build and run on a device or emulator
 
 Page scanning and voice following use native modules, so they need a development build (`npx expo run:android`), not Expo Go.
 
-Copy `.env.example` to `.env` and set `EXPO_PUBLIC_LOOKUP_URL` to your own translation worker (the code is in the [Looptions](https://github.com/ayanoglunorth/looptions) repository) if you want lookups beyond on-device translation.
+Copy `.env.example` to `.env` and set `EXPO_PUBLIC_LOOKUP_URL` to your own translation worker (the code is in the [Looptions](https://github.com/ayanoglunorth/looptions) repository) for Cloudflare and Microsoft meanings; without it only on-device translation is used.
 
 ## Layout
 

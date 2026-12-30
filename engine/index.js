@@ -13,6 +13,7 @@ import './book.js';
 import './follow.js';
 import './ocr.js';
 import './quiz.js';
+import './translate.js';
 
 export { DS };
 export default DS;

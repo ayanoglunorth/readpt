@@ -42,13 +42,8 @@ export const getWords = () => read<SavedWord[]>('words', []);
 export const saveWord = (w: SavedWord) => update<SavedWord[]>('words', [], v => (v.some(x => x.word === w.word) ? v : [w, ...v]));
 export const changeWords = (fn: (v: SavedWord[]) => SavedWord[]) => update<SavedWord[]>('words', [], fn);
 
-export const getTranslations = () => read<Record<string, string>>('tr', {});
-export const putTranslation = (word: string, text: string) => update<Record<string, string>>('tr', {}, v => ({ ...v, [word]: text }));
-
-// Anonymous lookup totals waiting to be reported: resolved on the phone vs sent on to the Worker.
-export type Stats = { device: number; worker: number };
-const NO_STATS: Stats = { device: 0, worker: 0 };
-export const addStats = (s: Stats) => update<Stats>('stats', NO_STATS, v => ({ device: v.device + s.device, worker: v.worker + s.worker }));
-export const takeStats = async (): Promise<Stats> => { let taken = NO_STATS; await update<Stats>('stats', NO_STATS, v => { taken = v; return NO_STATS; }); return taken; };
+// ('meanings' and not the older 'tr': that cache held the phone translator's answers, from before Cloudflare was asked first.)
+export const getTranslations = () => read<Record<string, string>>('meanings', {});
+export const putTranslation = (word: string, text: string) => update<Record<string, string>>('meanings', {}, v => ({ ...v, [word]: text }));
 
 export const storage = { read, write, remove: (key: string) => AsyncStorage.removeItem(key) };

@@ -7,7 +7,7 @@ const ITEMS = [
   ['CEFR seviye listesi', 'CEFR-J Vocabulary Profile 1.5 (Tono Laboratuvarı, TUFS). Atıfla serbest kullanım.'],
   ['C1/C2 listesi', 'Octanove Vocabulary Profile. Lisans: CC BY-SA 4.0.'],
   ['Geçerli kelime listesi', 'ENABLE word list. Kamu malı.'],
-  ['Kelime anlamı', 'Önce telefonun kendi çeviri motoru (Apple Translation / Google ML Kit) kullanılır. O çeviremezse yalnızca tek kelime Cloudflare Workers AI ya da Microsoft Translator ile çevrilir. Kitap metni cihazdan çıkmaz.'],
+  ['Kelime anlamı', 'Önce yalnızca tek kelime Cloudflare Workers AI ile çevrilir. O ulaşılamazsa telefonun kendi çeviri motoru (Apple Translation / Google ML Kit), o da çeviremezse Microsoft Translator kullanılır. Kitap metni cihazdan çıkmaz.'],
   ['Sayfa tarama', 'Google ML Kit sayfaları telefonda işler; görüntü ve metin Google’a gönderilmez. ML Kit, cihaz bilgisi ve performans gibi kullanım ölçümlerini Google’a gönderir.'],
 ];
 
