@@ -43,6 +43,7 @@ export default function Home() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.paper }}>
+      <Grain />
       <TabEnter tab="home">
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: 36 }}>
         <View style={{ paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -130,7 +131,7 @@ export default function Home() {
               <Pressable accessibilityRole="button" accessibilityLabel="Yeni kitap tara" disabled={!!photo.busy} onPress={() => photo.scan()} style={{ width: TW }}>
                 <View style={{ width: TW, height: COVER_H, borderRadius: 8, backgroundColor: C.paper2, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
                   <Icon name="plus" bold size={28} color={C.ink} />
-                  <Text style={{ ...T.hand, fontSize: 22, color: C.ink }}>yeni kitap{'\u00A0'}</Text>
+                  <Text style={{ ...T.label, color: C.ink }}>Yeni kitap</Text>
                 </View>
               </Pressable>
             )}
@@ -145,7 +146,7 @@ export default function Home() {
               <Sticker fill={C.butter} stroke={C.ink} shadow={C.ink} off={5} r={R.card} seed={6} sunk={pressed} style={{ marginRight: 5, marginBottom: 5 }} contentStyle={{ paddingVertical: 18, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ ...T.heading, fontSize: 18 }}>{info.words} kelime defterinde</Text>
-                  <Text style={{ ...T.hand, fontSize: 24, lineHeight: 25, color: C.ink }}>{info.due ? `${info.due} tanesi tekrar bekliyor` : 'bugün tekrar yok'}{'\u00A0'}</Text>
+                  <Text style={{ ...T.label, color: C.ink }}>{info.due ? `${info.due} tanesi tekrar bekliyor` : 'Bugün tekrar yok'}</Text>
                 </View>
                 <Icon name="arrowR" bold size={24} color={C.ink} />
               </Sticker>
@@ -170,14 +171,13 @@ export default function Home() {
               );
             })}
           </View>
-          <Text style={{ ...T.hand, fontSize: 26, color: C.orangeDeep }}>{level} · {levelName}{'\u00A0'}</Text>
+          <Text style={{ ...T.label, color: C.orangeDeep }}>{level} · {levelName}</Text>
           <Text style={styles.muted}>Test, seçtiğin seviyenin üstündeki kelimeleri sorar.</Text>
           <Btn label="Seviye testi yap" kind="outline" arrow onPress={() => router.push('/placement')} />
           <Pressable accessibilityRole="link" onPress={() => router.push('/licenses')} style={{ alignSelf: 'center', paddingVertical: 12 }}>
             <Text style={{ ...T.caption, color: C.muted, textDecorationLine: 'underline' }}>Gizlilik ve lisanslar</Text>
           </Pressable>
         </View>
-        <Grain />
       </ScrollView>
       </TabEnter>
       <BottomNav active="home" due={info?.due ?? 0} />

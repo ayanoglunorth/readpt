@@ -65,8 +65,8 @@ export function Sticker({ children, fill, stroke, shadow, off = 4, r = 22, seed 
   );
 }
 
-/** Paper fibre over its parent: the transparent 512px tile is laid out by hand (resizeMode "repeat" does not tile on web).
- *  Put it as the LAST child of a scroll view's content so the fibre moves with the page instead of staying nailed to the screen. */
+/** Faint paper tooth behind its parent's content: the transparent 512px tile is laid out by hand (resizeMode "repeat" does not tile on web).
+ *  Put it as the FIRST child of a screen's root so it is never printed over text. The reading and book screens go without it. */
 export function Grain() {
   const [box, setBox] = useState({ w: 0, h: 0 });
   const cols = Math.ceil(box.w / 512);

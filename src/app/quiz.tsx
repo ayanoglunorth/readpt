@@ -5,7 +5,7 @@ import { DS } from '../../engine';
 import { loadPages } from '../bookFiles';
 import { lookup } from '../lookup';
 import { addVocab, getPrefs, getVocab, saveWord } from '../store';
-import { Grain, Sticker } from '../paper';
+import { Sticker } from '../paper';
 import { C, F, T } from '../theme';
 import { Btn, Progress, Screen, Squiggle, styles } from '../ui';
 
@@ -122,7 +122,6 @@ function SummaryView({ summary, texts, onRead }: { summary: Summary; texts: stri
             <Text style={{ flexShrink: 1, textAlign: 'right', fontFamily: F.uiMed, fontSize: 15, color: C.orangeDeep }}>{w in tr ? tr[w] ?? NO_MEANING : '…'}</Text>
           </View>
         ))}
-        <Grain />
       </ScrollView>
       {!!summary.unknown.length && <Btn label={saved ? 'Kaydedildi' : 'Hepsini kaydet'} kind={saved ? 'soft' : 'outline'} icon={saved ? 'check' : undefined} disabled={saved || !ready} onPress={saveAll} />}
       <Btn label="Okumaya başla" arrow onPress={onRead} />

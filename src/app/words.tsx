@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
+import { FlatList, Pressable, Text, View } from 'react-native';
 import { DS } from '../../engine';
 import { BottomNav } from '../BottomNav';
 import { useFocusLoad } from '../hooks';
 import { Icon } from '../Icon';
 import { shareText } from '../share';
 import { changeWords, getWords, type SavedWord } from '../store';
-import { Grain, Marked, Margin } from '../paper';
+import { Marked, Margin } from '../paper';
 import { C, F, T } from '../theme';
 import { Btn, Screen, styles } from '../ui';
 
@@ -24,7 +24,7 @@ export default function Words() {
           <Text style={{ ...T.display, fontSize: 40, lineHeight: 42 }}>{words.length}</Text>
           <Marked style={{ ...T.display, fontSize: 40, lineHeight: 42 }}>kelime</Marked>
         </View>
-        <Text style={{ ...T.hand, fontSize: 26, color: C.orangeDeep, marginTop: 8 }}>{due} tanesi tekrar bekliyor{'\u00A0'}</Text>
+        <Text style={[styles.muted, { marginTop: 8 }]}>{due} tanesi tekrar bekliyor</Text>
       </View>
       <Btn label="Pratik yap" arrow onPress={() => router.push('/practice')} disabled={words.length < 4} />
       {words.length > 0 && words.length < 4 && <Text style={styles.muted}>Pratik için en az 4 kelime gerek.</Text>}
@@ -36,16 +36,16 @@ export default function Words() {
   );
 
   return (
-    <Screen title="Kelime defteri" back={false} tab="words" grain={false} bottom={<BottomNav active="words" due={due} />}>
+    <Screen title="Kelime defteri" back={false} tab="words" bottom={<BottomNav active="words" due={due} />}>
       <View style={{ flex: 1 }}>
       <Margin left={-10} />
-      <FlatList data={words} keyExtractor={w => w.word} ListHeaderComponent={head} renderScrollComponent={p => <ScrollView {...p}>{p.children}<Grain /></ScrollView>} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}
+      <FlatList data={words} keyExtractor={w => w.word} ListHeaderComponent={head} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}
         ListEmptyComponent={<Text style={{ ...styles.muted, paddingTop: 12 }}>Henüz kelime yok. Testte “Bilmiyorum” dediklerini ya da okurken dokunduklarını buraya kaydedebilirsin.</Text>}
         renderItem={({ item }) => (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
             <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: F.display, fontSize: 22, letterSpacing: -0.4, color: C.ink }}>{item.word}</Text>
-              <Text style={{ fontFamily: F.hand, fontSize: 24, lineHeight: 26, color: C.orangeDeep }}>{item.translation || '—'}</Text>
+              <Text style={{ ...T.body, fontFamily: F.uiMed, fontSize: 15, color: C.orangeDeep }}>{item.translation || '—'}</Text>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel={`${item.word} sil`} hitSlop={6} onPress={async () => { setRemoved(r => [...r, item.word]); await changeWords(v => v.filter(x => x.word !== item.word)); }}
               style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? C.paper2 : 'transparent' })}>

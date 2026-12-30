@@ -8,12 +8,12 @@ import { Sticker } from '../paper';
 import { C, F, READ_THEMES, T } from '../theme';
 import { Btn, Chip, Screen, Segmented, styles } from '../ui';
 
-// A section of the drawer: serif title, a handwritten note under it, hairline above (like rows in the notebook).
+// A section of the drawer: serif title, a quiet note under it, hairline above (like rows in the notebook).
 const Section = ({ title, note, first, children }: { title: string; note?: string; first?: boolean; children: React.ReactNode }) => (
   <View style={{ gap: 14, paddingTop: first ? 0 : 22, borderTopWidth: first ? 0 : 1, borderTopColor: C.line }}>
     <View style={{ gap: 2 }}>
       <Text accessibilityRole="header" style={{ ...T.heading, fontSize: 22 }}>{title}</Text>
-      {!!note && <Text style={{ ...T.hand, fontSize: 22, lineHeight: 24, color: C.orangeDeep }}>{note}{'\u00A0'}</Text>}
+      {!!note && <Text style={styles.muted}>{note}</Text>}
     </View>
     {children}
   </View>

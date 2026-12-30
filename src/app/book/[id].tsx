@@ -11,7 +11,7 @@ import { useFocusLoad } from '../../hooks';
 import { getBooks, getPos, getPrefs, removeBook, setBookCover, storage } from '../../store';
 import { usePhotoImport } from '../../usePhotoImport';
 import Svg, { Path } from 'react-native-svg';
-import { Grain, tornPath } from '../../paper';
+import { tornPath } from '../../paper';
 import { C, F, T } from '../../theme';
 import { RangePicker } from '../../RangePicker';
 import { Btn, Chip, IconBtn, Progress, Screen, styles } from '../../ui';
@@ -68,7 +68,7 @@ export default function BookScreen() {
         <View style={{ backgroundColor: C.paper, paddingHorizontal: 20, paddingTop: 8, paddingBottom: insets.bottom + 40, gap: 22, flexGrow: 1 }}>
           <View style={{ gap: 6 }}>
             <Text numberOfLines={4} style={{ ...T.title, fontSize: 32, lineHeight: 35 }}>{book.title}</Text>
-            <Text style={{ ...T.hand, fontSize: 22, color: C.orangeDeep }}>{added} tarihinde eklendi · seviye {level}{'\u00A0'}</Text>
+            <Text style={styles.muted}>{added} tarihinde eklendi · seviye {level}</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 32, alignItems: 'flex-end' }}>
             {stat(book.pages, 'sayfa')}{stat(resume, 'kaldığın')}
@@ -108,7 +108,6 @@ export default function BookScreen() {
             </View>
           ) : <Btn label="Kitabı sil" kind="ghost" icon="trash" onPress={() => setSure(true)} />}
         </View>
-        <Grain />
       </ScrollView>
     </View>
   );

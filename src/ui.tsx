@@ -15,15 +15,15 @@ type BtnProps = { label: string; onPress: () => void; kind?: Kind; icon?: IconNa
 const kinds: Record<Kind, { fill?: string; stroke?: string; shadow?: string; ink: string; arrow: string; hand?: boolean }> = {
   primary: { fill: C.ink, stroke: C.ink, shadow: C.orange, ink: C.cream, arrow: C.orange, hand: true },
   accent: { fill: C.orange, stroke: C.ink, shadow: C.ink, ink: C.ink, arrow: C.ink, hand: true },
-  outline: { fill: C.card, stroke: C.ink, shadow: C.ink, ink: C.ink, arrow: C.orange },
-  soft: { fill: C.card, stroke: C.ink, shadow: C.ink, ink: C.ink, arrow: C.orange },
-  danger: { fill: C.card, stroke: C.danger, shadow: C.danger, ink: C.danger, arrow: C.danger },
+  outline: { fill: C.card, stroke: C.ink, ink: C.ink, arrow: C.orange },
+  soft: { fill: C.card, stroke: C.ink, ink: C.ink, arrow: C.orange },
+  danger: { fill: C.card, stroke: C.danger, ink: C.danger, arrow: C.danger },
   light: { fill: C.cream, stroke: C.cream, shadow: C.orange, ink: C.ink, arrow: C.orange, hand: true },
   ghost: { ink: C.muted, arrow: C.muted },
   lightGhost: { ink: 'rgba(253,246,230,0.72)', arrow: C.cream },
 };
 
-// A cut-paper button: hand-cut outline, a hard shadow in a second ink; pressing it sinks it into the page.
+// A cut-paper button. Only the main action casts a hard shadow (and sinks when pressed); secondary ones are flat outlines that fade.
 export function Btn({ label, onPress, kind = 'primary', icon, arrow, disabled, style }: BtnProps) {
   const k = kinds[kind];
   const text = k.hand ? { fontFamily: F.hand, fontSize: 26, lineHeight: 28, color: k.ink, letterSpacing: 0.3 } : { fontFamily: F.uiSemi, fontSize: 15, color: k.ink };
@@ -37,7 +37,7 @@ export function Btn({ label, onPress, kind = 'primary', icon, arrow, disabled, s
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={[{ opacity: disabled ? 0.4 : 1 }, style]}>
       {({ pressed }) => k.fill ? (
-        <Sticker fill={k.fill} stroke={k.stroke} shadow={k.shadow} off={k.hand ? 5 : 4} r={R.btn} seed={label.length + 3} sunk={pressed} style={{ marginRight: 5, marginBottom: 5 }}
+        <Sticker fill={k.fill} stroke={k.stroke} shadow={k.shadow} off={k.hand ? 5 : 4} r={R.btn} seed={label.length + 3} sunk={pressed} style={{ marginRight: 5, marginBottom: 5, opacity: !k.shadow && pressed ? 0.6 : 1 }}
           contentStyle={[styles.btnRow, { minHeight: k.hand ? 58 : 52 }]}>{row}</Sticker>
       ) : <View style={[styles.btnRow, { minHeight: 48, opacity: pressed ? 0.6 : 1 }]}>{row}</View>}
     </Pressable>
@@ -47,24 +47,22 @@ export function Btn({ label, onPress, kind = 'primary', icon, arrow, disabled, s
 // Round icon control. `label` is the accessible name. 44 minimum touch size.
 export function IconBtn({ icon, label, onPress, disabled, tone = 'soft', size = 44 }: { icon: IconName; label: string; onPress: () => void; disabled?: boolean; tone?: 'soft' | 'outline' | 'dark' | 'glass' | 'light'; size?: number }) {
   const t = {
-    soft: { fill: C.card, stroke: C.ink, shadow: C.ink, ink: C.ink }, outline: { fill: C.card, stroke: C.ink, shadow: C.ink, ink: C.ink },
-    dark: { fill: C.ink, stroke: C.ink, shadow: C.orange, ink: C.cream }, light: { fill: C.cream, stroke: C.cream, shadow: C.ink, ink: C.ink },
-    glass: { fill: 'rgba(255,255,255,0.18)', stroke: undefined, shadow: undefined, ink: '#fff' },
+    soft: { fill: C.card, stroke: C.ink, ink: C.ink }, outline: { fill: C.card, stroke: C.ink, ink: C.ink },
+    dark: { fill: C.ink, stroke: C.ink, ink: C.cream }, light: { fill: C.cream, stroke: C.cream, ink: C.ink },
+    glass: { fill: 'rgba(255,255,255,0.18)', stroke: undefined, ink: '#fff' },
   }[tone];
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={{ opacity: disabled ? 0.35 : 1, marginRight: t.shadow ? 3 : 0, marginBottom: t.shadow ? 3 : 0 }}>
-      {({ pressed }) => (
-        <Sticker fill={t.fill} stroke={t.stroke} shadow={t.shadow} off={3} r={size / 2} seed={size} sw={1.8} sunk={pressed}
-          contentStyle={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name={icon} size={size > 44 ? 24 : 20} bold color={t.ink} />
-        </Sticker>
-      )}
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ opacity: disabled ? 0.35 : pressed ? 0.6 : 1 })}>
+      <Sticker fill={t.fill} stroke={t.stroke} r={size / 2} seed={size} sw={1.8}
+        contentStyle={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} size={size > 44 ? 24 : 20} bold color={t.ink} />
+      </Sticker>
     </Pressable>
   );
 }
 
 // Screen with the app's own header (round back button, serif title) in place of the system bar.
-export function Screen({ children, title, right, back = true, scroll, bottom, tab, grain = true }: { children: ReactNode; title?: string; right?: ReactNode; back?: boolean; scroll?: boolean; bottom?: ReactNode; tab?: 'home' | 'words' | 'cekmece'; grain?: boolean }) {
+export function Screen({ children, title, right, back = true, scroll, bottom, tab }: { children: ReactNode; title?: string; right?: ReactNode; back?: boolean; scroll?: boolean; bottom?: ReactNode; tab?: 'home' | 'words' | 'cekmece' }) {
   const insets = useSafeAreaInsets();
   const body = { padding: 20, gap: 16 } as const;
   const main = (
@@ -76,12 +74,13 @@ export function Screen({ children, title, right, back = true, scroll, bottom, ta
           <View style={{ width: 44, alignItems: 'flex-end' }}>{right}</View>
         </View>
       )}
-      {scroll ? <ScrollView style={{ flex: 1 }} contentContainerStyle={[body, { paddingBottom: bottom ? 24 : insets.bottom + 28 }]} showsVerticalScrollIndicator={false}>{children}<Grain /></ScrollView>
-        : <View style={[{ flex: 1 }, body, { paddingBottom: bottom ? 0 : insets.bottom + 8 }]}>{children}{grain && <Grain />}</View>}
+      {scroll ? <ScrollView style={{ flex: 1 }} contentContainerStyle={[body, { paddingBottom: bottom ? 24 : insets.bottom + 28 }]} showsVerticalScrollIndicator={false}>{children}</ScrollView>
+        : <View style={[{ flex: 1 }, body, { paddingBottom: bottom ? 0 : insets.bottom + 8 }]}>{children}</View>}
     </>
   );
   return (
     <View style={{ flex: 1, backgroundColor: C.paper, paddingTop: insets.top }}>
+      <Grain />
       {tab ? <TabEnter tab={tab}>{main}</TabEnter> : main}
       {bottom}
     </View>

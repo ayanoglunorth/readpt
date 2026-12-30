@@ -13,7 +13,7 @@ import { Icon } from '../../Icon';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { C, F, R, READ_THEMES, T } from '../../theme';
 import { speak, stop } from '../../tts';
-import { Grain, Sticker } from '../../paper';
+import { Sticker } from '../../paper';
 import { Slider } from '../../Slider';
 import { Btn, Chip, IconBtn, NumField, Segmented, styles } from '../../ui';
 
@@ -32,15 +32,12 @@ function Toggle({ th, label, on, onPress }: { th: (typeof READ_THEMES)[number]; 
   );
 }
 
-// A round cut-paper button in the reading theme's inks.
+// A round, bare control in the reading theme's ink: the page is the text, these stay quiet.
 function Hold({ th, icon, label, onPress, disabled, on }: { th: (typeof READ_THEMES)[number]; icon: 'chevL' | 'chevR' | 'textSize' | 'arrowL' | 'mic'; label: string; onPress: () => void; disabled?: boolean; on?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled, expanded: on }} disabled={disabled} onPress={onPress} style={{ opacity: disabled ? 0.3 : 1, marginRight: 3, marginBottom: 3 }}>
-      {({ pressed }) => (
-        <Sticker fill={on ? th.ink : th.bg} stroke={th.ink} shadow={th.ink} off={3} r={24} seed={icon.length + 2} sw={1.8} sunk={pressed} contentStyle={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name={icon} size={22} bold color={on ? th.bg : th.ink} />
-        </Sticker>
-      )}
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled, expanded: on }} disabled={disabled} onPress={onPress}
+      style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? th.ink : 'transparent', opacity: disabled ? 0.3 : pressed ? 0.5 : 1 })}>
+      <Icon name={icon} size={22} bold color={on ? th.bg : th.ink} />
     </Pressable>
   );
 }
@@ -212,7 +209,6 @@ export default function Reader() {
   return (
     <View style={{ flex: 1, backgroundColor: bg, paddingTop: insets.top }}>
       <StatusBar style={night ? 'light' : 'dark'} />
-      <Grain />
       <View style={{ height: 66, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 }}>
         <Hold th={th} icon="arrowL" label="Geri" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
         <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', backgroundColor: night ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)', borderRadius: 999, padding: 3 }}>
@@ -222,7 +218,7 @@ export default function Reader() {
         <Hold th={th} icon="textSize" label="Okuma ayarları" onPress={() => setShowSettings(s => !s)} on={showSettings} />
       </View>
       <View style={{ flex: 1 }}>
-        <ScrollView ref={scroll} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 26, paddingTop: 10, gap: 20, paddingBottom: 130 }} scrollEventThrottle={250}
+        <ScrollView ref={scroll} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 26, paddingTop: 10, gap: 20, paddingBottom: 48 }} scrollEventThrottle={250}
           onContentSizeChange={() => {
             if (restored.current) return;
             restored.current = true;
@@ -240,19 +236,19 @@ export default function Reader() {
           {!paras.length && <Text style={{ ...T.body, color: th.mute, textAlign: 'center' }}>Bu sayfada metin yok.</Text>}
           {paras.map((p, i) => (
             <Text key={page + ':' + i} onLayout={e => { ys.current[i] = e.nativeEvent.layout.y; }}
-              style={{ fontSize: f, lineHeight: f * LEADING[prefs.leading], textAlign: prefs.align, fontFamily: F.serif, color: th.ink, opacity: prefs.dim, backgroundColor: hl?.para === i ? (night ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.05)') : undefined, borderLeftWidth: 3, borderLeftColor: marked === i ? C.orange : 'transparent', paddingLeft: 10, marginLeft: -13, paddingTop: i === 0 ? f * 0.7 : 0 }}>
+              style={{ fontSize: f, lineHeight: f * LEADING[prefs.leading], textAlign: prefs.align, fontFamily: F.serif, color: th.ink, opacity: prefs.dim, backgroundColor: hl?.para === i ? (night ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.05)') : undefined, borderLeftWidth: 3, borderLeftColor: marked === i ? C.orange : 'transparent', paddingLeft: 10, marginLeft: -13 }}>
               {DS.segments(p).map((s: { text: string; word: boolean; start: number }) => {
                 const on = hl?.para === i && s.word && hl.len > 0 && s.start >= hl.start && s.start < hl.start + hl.len;
                 return s.word
                   ? <Text key={s.start} onPress={() => choose(s.text, DS.sentenceAt(p, s.start))} style={on ? { backgroundColor: th.hi, color: night ? '#fff' : C.ink } : undefined}>
-                    {i === 0 && s.start === 0 ? <Text style={{ fontSize: f * 2, lineHeight: f * LEADING[prefs.leading], fontFamily: F.black, color: th.cap }}>{s.text[0]}</Text> : s.text[0]}{s.text.slice(1)}
+                    {s.text}
                   </Text>
                   : <Text key={s.start}>{s.text}</Text>;
               })}
             </Text>
           ))}
         </ScrollView>
-        <Svg width="100%" height={110} preserveAspectRatio="none" pointerEvents="none" style={{ position: 'absolute', bottom: 0 }}>
+        <Svg width="100%" height={32} preserveAspectRatio="none" pointerEvents="none" style={{ position: 'absolute', bottom: 0 }}>
           <Defs>
             <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
               <Stop offset="0" stopColor={bg} stopOpacity="0" />
