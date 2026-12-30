@@ -174,7 +174,7 @@ export default function Home() {
           <Text style={styles.muted}>Test, seçtiğin seviyenin üstündeki kelimeleri sorar.</Text>
           <Btn label="Seviye testi yap" kind="outline" arrow onPress={() => router.push('/placement')} />
           <Pressable accessibilityRole="link" onPress={() => router.push('/licenses')} style={{ alignSelf: 'center', paddingVertical: 12 }}>
-            <Text style={{ ...T.caption, color: C.muted, textDecorationLine: 'underline' }}>Lisanslar</Text>
+            <Text style={{ ...T.caption, color: C.muted, textDecorationLine: 'underline' }}>Gizlilik ve lisanslar</Text>
           </Pressable>
         </View>
         <Grain />
