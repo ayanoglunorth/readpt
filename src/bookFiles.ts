@@ -22,8 +22,29 @@ export async function loadPages(id: string): Promise<Pages | null> {
 export async function deletePages(id: string) {
   const f = file(id);
   if (f.exists) f.delete();
+  const al = alignFile(id);
+  if (al.exists) al.delete();
   const p = pdfFile(id);
   if (p.exists) p.delete();
+}
+
+// Paragraph alignment of an English book with its Turkish edition (DS.alignParas cuts), saved under the English book's id.
+const alignFile = (id: string) => new File(dir(), id + '.align.json');
+export type Cuts = [number, number][];
+export async function saveAlign(id: string, cuts: Cuts) {
+  if (!dir().exists) dir().create();
+  const f = alignFile(id);
+  if (f.exists) f.delete();
+  f.create();
+  f.write(JSON.stringify(cuts));
+}
+export function deleteAlign(id: string) {
+  const f = alignFile(id);
+  if (f.exists) f.delete();
+}
+export async function loadAlign(id: string): Promise<Cuts | null> {
+  const f = alignFile(id);
+  try { return f.exists ? (JSON.parse(await f.text()) as Cuts) : null; } catch { return null; }
 }
 
 // The PDF itself, kept so the reader can show a page exactly as printed (also the only readable view of a PDF whose text is garbled).
@@ -53,6 +74,20 @@ export async function loadDraft(id: string): Promise<any[] | null> {
 export async function deleteDraft(id: string) {
   const f = draftFile(id);
   if (f.exists) f.delete();
+}
+
+// Book cover pictures: `<id>.cover.<time>.jpg|png|...`. The name is kept on the Book (store.ts) and is new on every change.
+export const coverUri = (name?: string): string | undefined => (name && new File(dir(), name).exists ? new File(dir(), name).uri : undefined);
+export async function saveCover(id: string, src: { base64: string } | { uri: string; ext: string }): Promise<string> {
+  if (!dir().exists) dir().create();
+  const name = `${id}.cover.${Date.now()}.${'ext' in src ? src.ext : 'jpg'}`;
+  const f = new File(dir(), name);
+  if ('base64' in src) { f.create(); await f.write(Uint8Array.from(atob(src.base64), c => c.charCodeAt(0))); } else new File(src.uri).copy(f);
+  return name;
+}
+export function deleteCover(name?: string) {
+  const f = name ? new File(dir(), name) : null;
+  if (f?.exists) f.delete();
 }
 
 /** Bytes of a picked file, for the book id. */

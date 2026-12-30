@@ -76,7 +76,9 @@ import { DS } from './ds.js';
     return freq.get(w) || freq.get(DS.headword(w)?.word) || null;
   };
 
-  DS.WORD_RE = /[A-Za-z]+(?:['’][A-Za-z]+)*/g;
+  // Latin-1/Extended letters count too (no Unicode property classes in Hermes): a Turkish or accented word stays whole instead of
+  // splitting at ş, ğ, ı, é... into junk fragments like "ba" or "na".
+  DS.WORD_RE = /[A-Za-zÀ-ÖØ-öø-ɏ]+(?:['’][A-Za-zÀ-ÖØ-öø-ɏ]+)*/g;
 
   // Words in `texts` above `levelRank` that `vocab` (word -> 'k' | 'l') has not seen, ranked: next two levels first, then by
   // how often the video says them, then easier first.

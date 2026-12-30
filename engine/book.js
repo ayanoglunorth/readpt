@@ -65,7 +65,7 @@ const toLines = items => {
       text += it.str;
       end = it.x + (it.w ?? it.str.length * it.h * 0.5);
     }
-    return { text: text.trim(), y: l.y, h: Math.max(...its.map(i => i.h)) };
+    return { text: text.trim(), y: l.y, h: Math.max(...its.map(i => i.h)), x: its[0].x };
   });
 };
 
@@ -89,10 +89,13 @@ DS.buildPages = rawPages => {
     const keep = lines.filter((l, i) => !((i === 0 || i === lines.length - 1) && junk(l)));
     const gaps = keep.slice(1).map((l, i) => keep[i].y - l.y);
     const limit = gaps.length ? Math.max(Math.min(...gaps) * 1.5, Math.max(...keep.map(l => l.h)) * 1.8) : 0;
+    // Novels mark paragraphs by a first-line indent, with no gap: a line well right of the page's left margin starts one.
+    const xs = keep.map(l => l.x).sort((a, b) => a - b);
+    const margin = xs.length ? xs[Math.floor(xs.length * 0.2)] : 0;
     const paras = [];
     keep.forEach((l, i) => {
       const prev = paras.at(-1);
-      if (i === 0 || keep[i - 1].y - l.y > limit) paras.push(l.text);
+      if (i === 0 || keep[i - 1].y - l.y > limit || l.x - margin > l.h * 0.5) paras.push(l.text);
       else paras[paras.length - 1] = /[A-Za-z]-$/.test(prev) && /^[a-z]/.test(l.text) ? prev.slice(0, -1) + l.text : prev + ' ' + l.text;
     });
     return paras;

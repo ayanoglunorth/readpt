@@ -29,7 +29,32 @@
       "expo-router",
       "expo-sharing",
       "expo-font",
-      ["expo-splash-screen", { "backgroundColor": "#1c1b18", "image": "./assets/splash-icon.png", "imageWidth": 220 }]
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#1c1b18",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Sesli okurken yerini takip etmek için mikrofon kullanılır.",
+          "speechRecognitionPermission": "Okuduğun kelimeleri tanımak için konuşma tanıma kullanılır.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox"
+          ]
+        }
+      ],
+      [
+        "react-native-document-scanner-plugin",
+        {
+          "cameraPermission": "Kitap sayfalarını taramak için kamera kullanılır."
+        }
+      ],
+      "expo-audio",
+      "expo-asset"
     ]
   }
 }

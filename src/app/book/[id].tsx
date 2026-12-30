@@ -4,10 +4,11 @@ import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DS } from '../../../engine';
-import { deletePages } from '../../bookFiles';
+import * as DocumentPicker from 'expo-document-picker';
+import { coverUri, deleteAlign, deleteCover, deletePages, saveCover } from '../../bookFiles';
 import { Cover, toneOf } from '../../Cover';
 import { useFocusLoad } from '../../hooks';
-import { getBooks, getPos, getPrefs, removeBook, setBookTr, storage } from '../../store';
+import { getBooks, getPos, getPrefs, removeBook, setBookCover, setBookTr, storage } from '../../store';
 import { useImport } from '../../useImport';
 import Svg, { Path } from 'react-native-svg';
 import { Grain, tornPath } from '../../paper';
@@ -16,7 +17,7 @@ import { RangePicker } from '../../RangePicker';
 import { Btn, Chip, IconBtn, Progress, Screen, styles } from '../../ui';
 
 export default function BookScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, from: qFrom, to: qTo } = useLocalSearchParams<{ id: string; from?: string; to?: string }>();
   const insets = useSafeAreaInsets();
   const [data, ready, reload] = useFocusLoad(async () => ({ book: (await getBooks()).find(b => b.id === id) ?? null, pos: await getPos(id), level: (await getPrefs()).level }), null);
   const imp = useImport(reload);
@@ -35,6 +36,16 @@ export default function BookScreen() {
   const tone = toneOf(book.id);
   const field = tone.accent; // contrasts with the cover's own pigment
   const dark = [C.ink, C.forest, C.forestDeep, C.orangeDeep].includes(field);
+  const changeCover = async () => {
+    const r = await DocumentPicker.getDocumentAsync({ type: 'image/*', copyToCacheDirectory: true });
+    if (r.canceled) return;
+    const a = r.assets[0];
+    const name = await saveCover(id, { uri: a.uri, ext: (a.name.match(/\.(png|jpe?g|webp)$/i)?.[1] ?? 'jpg').toLowerCase() });
+    deleteCover(book.cover);
+    await setBookCover(id, name);
+    reload();
+  };
+  const removeCover = async () => { deleteCover(book.cover); await setBookCover(id, null); reload(); };
   const stat = (v: string | number, l: string) => (
     <View key={l} style={{ gap: 0 }}>
       <Text style={{ fontFamily: F.black, fontSize: 30, lineHeight: 32, letterSpacing: -0.8, color: C.ink }}>{v}</Text>
@@ -50,7 +61,7 @@ export default function BookScreen() {
           <View style={{ alignSelf: 'stretch', paddingHorizontal: 16 }}>
             <IconBtn icon="arrowL" label="Geri" tone={dark ? 'light' : 'dark'} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
           </View>
-          <View style={{ marginTop: 8 }}><Cover id={book.id} title={book.title} w={172} tilt={-3} lift /></View>
+          <View style={{ marginTop: 8 }}><Cover id={book.id} title={book.title} img={coverUri(book.cover)} w={172} tilt={-3} lift /></View>
         </View>
 
         <Svg width="100%" height={16} viewBox="0 0 375 16" preserveAspectRatio="none" style={{ marginTop: -15 }}><Path d={tornPath(375, 16, 8, 9)} fill={C.paper} /></Svg>
@@ -75,6 +86,11 @@ export default function BookScreen() {
           <View style={{ gap: 10 }}>
             <Btn label="Kelime testini başlat" arrow onPress={() => router.push({ pathname: '/quiz', params: { id, from: String(a), to: String(b), n: String(n) } })} />
             <Btn label={`Doğrudan oku · sayfa ${resume}`} kind="soft" icon="read" onPress={() => router.push(`/read/${id}`)} />
+            <Btn label="Okuma arkadaşıyla oku" kind="soft" icon="chat" onPress={() => router.push(`/buddy?id=${id}&page=${resume}&para=${pos.page === resume ? pos.para : 0}`)} />
+          </View>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Btn label="Kapağı değiştir" kind="soft" icon="filePlus" style={{ flex: 1 }} onPress={changeCover} />
+            {!!book.cover && <Btn label="Kapağı kaldır" kind="ghost" onPress={removeCover} />}
           </View>
           {imp.job ? (
             <View style={{ gap: 8 }}>
@@ -85,7 +101,7 @@ export default function BookScreen() {
           ) : book.tr ? (
             <View style={{ gap: 4 }}>
               <Text style={styles.muted}>Türkçe PDF eşlendi · {book.tr.pages} sayfa. Okurken İngilizce ve Türkçe arasında geçebilirsin.</Text>
-              <Btn label="Türkçe PDF'i kaldır" kind="ghost" onPress={async () => { await deletePages(book.tr!.id); await setBookTr(id, null); reload(); }} />
+              <Btn label="Türkçe PDF'i kaldır" kind="ghost" onPress={async () => { await deletePages(book.tr!.id); await deleteAlign(id); await setBookTr(id, null); reload(); }} />
             </View>
           ) : <Btn label="Türkçe PDF ekle" kind="ghost" icon="filePlus" onPress={() => imp.pick(id)} />}
           {!!imp.msg && <Text style={{ ...styles.muted, color: C.danger }}>{imp.msg}</Text>}
@@ -93,7 +109,7 @@ export default function BookScreen() {
           {sure ? (
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Btn label="Vazgeç" kind="soft" style={{ flex: 1 }} onPress={() => setSure(false)} />
-              <Btn label="Evet, sil" kind="danger" style={{ flex: 1 }} onPress={async () => { await deletePages(id); if (book.tr) await deletePages(book.tr.id); await removeBook(id); await storage.remove('pos:' + id); router.replace('/'); }} />
+              <Btn label="Evet, sil" kind="danger" style={{ flex: 1 }} onPress={async () => { await deletePages(id); deleteCover(book.cover); if (book.tr) await deletePages(book.tr.id); await removeBook(id); await storage.remove('pos:' + id); router.replace('/'); }} />
             </View>
           ) : <Btn label="Kitabı sil" kind="ghost" icon="trash" onPress={() => setSure(true)} />}
         </View>

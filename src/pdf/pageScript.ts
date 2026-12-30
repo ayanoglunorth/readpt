@@ -10,6 +10,16 @@ export const PAGE_JS = `
     try {
       var pdf = await pdfjsLib.getDocument(src).promise;
       post({ type: 'start', total: pdf.numPages });
+      try { // page 1 is usually the cover: a small JPEG of it, white behind it
+        var p1 = await pdf.getPage(1);
+        var vp = p1.getViewport({ scale: 420 / p1.getViewport({ scale: 1 }).width });
+        var cv = document.createElement('canvas');
+        cv.width = vp.width; cv.height = vp.height;
+        var ctx = cv.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+        await p1.render({ canvasContext: ctx, viewport: vp }).promise;
+        post({ type: 'cover', data: cv.toDataURL('image/jpeg', 0.85).split(',')[1] });
+      } catch (e) { /* no cover is fine */ }
       for (var i = startAt || 1; i <= pdf.numPages; i++) {
         var page = await pdf.getPage(i);
         var tc = await page.getTextContent();

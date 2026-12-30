@@ -4,8 +4,10 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { DS } from '../../engine';
+import { coverUri } from '../bookFiles';
 import { useFocusLoad } from '../hooks';
 import { useImport } from '../useImport';
+import { usePhotoImport } from '../usePhotoImport';
 import { getBooks, getPos, getPrefs, getWords, setPrefs } from '../store';
 import { BottomNav, TabEnter } from '../BottomNav';
 import { Icon } from '../Icon';
@@ -30,6 +32,7 @@ export default function Home() {
   useEffect(() => { getPrefs().then(p => { if (!p.placed) router.replace('/placement'); }); }, []);
   const insets = useSafeAreaInsets();
   const { job, msg, pick, cancel, extractor } = useImport();
+  const photo = usePhotoImport();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]['v']>('all');
   const [lvl, setLvl] = useState<string | null>(null);
 
@@ -46,7 +49,10 @@ export default function Home() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: 36 }}>
         <View style={{ paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={{ fontFamily: F.displayIt, fontSize: 26, letterSpacing: -0.6, color: C.ink }}>readpt<Text style={{ color: C.orange }}>.</Text></Text>
-          <IconBtn icon="filePlus" label="PDF ekle" disabled={!!job} onPress={() => pick()} />
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <IconBtn icon="camera" label="Sayfa tara" disabled={!!job || !!photo.busy} onPress={() => photo.scan()} />
+            <IconBtn icon="filePlus" label="PDF ekle" disabled={!!job} onPress={() => pick()} />
+          </View>
         </View>
 
         <View style={{ paddingHorizontal: 20, marginTop: 26, gap: 6 }}>
@@ -58,14 +64,19 @@ export default function Home() {
               <Progress value={job.total ? job.n / job.total : 0} />
               <Btn label="İptal" kind="ghost" onPress={cancel} style={{ alignSelf: 'flex-start' }} />
             </View>
-          ) : !!msg && <Text style={{ ...styles.muted, color: C.danger }}>{msg}</Text>}
+          ) : photo.busy ? (
+            <View style={{ gap: 8, marginTop: 12 }}>
+              <Text style={styles.muted}>Sayfalar okunuyor {photo.busy.n + 1} / {photo.busy.total}</Text>
+              <Progress value={photo.busy.n / photo.busy.total} />
+            </View>
+          ) : !!(msg || photo.msg) && <Text style={{ ...styles.muted, color: C.danger }}>{msg || photo.msg}</Text>}
         </View>
 
         {going && (
           <Pressable accessibilityRole="button" accessibilityLabel={`${going.title}, okumaya devam et`} onPress={() => router.push(`/book/${going.id}`)} style={{ marginHorizontal: 20, marginTop: 34 }}>
             {({ pressed }) => (
               <Sticker fill={C.forest} stroke={C.ink} shadow={C.orange} off={6} r={26} seed={4} sunk={pressed} style={{ marginRight: 6, marginBottom: 6 }} contentStyle={{ padding: 18, flexDirection: 'row', gap: 18, alignItems: 'center' }}>
-                <Cover id={going.id} title={going.title} w={96} tilt={-4} lift />
+                <Cover id={going.id} title={going.title} img={coverUri(going.cover)} w={96} tilt={-4} lift />
                 <View style={{ flex: 1, gap: 8 }}>
                   <Text style={{ fontFamily: F.hand, fontSize: 24, lineHeight: 24, color: C.butter }}>kaldığın yer{'\u00A0'}</Text>
                   <Text numberOfLines={3} style={{ ...T.heading, fontSize: 21, lineHeight: 24, color: C.cream }}>{going.title}</Text>
@@ -106,14 +117,19 @@ export default function Home() {
             <Btn label="PDF ekle" arrow onPress={() => pick()} disabled={!!job} style={{ alignSelf: 'stretch' }} />
           </View>
         ) : (
+          <View>
+          {/* the shelf the books stand on: lit top face, darker front edge, a soft shadow on the wall below; full width, behind the books */}
+          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 22 + COVER_H - 6 }}>
+            <View style={{ height: 10, backgroundColor: '#e3d3ac' }} />
+            <View style={{ height: 14, backgroundColor: '#c4ab7c', borderTopWidth: 1.5, borderTopColor: '#f0e4c4' }} />
+            <View style={{ height: 8, backgroundColor: 'rgba(59,42,16,0.12)' }} />
+            <View style={{ height: 8, backgroundColor: 'rgba(59,42,16,0.05)' }} />
+          </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 22, paddingBottom: 4, gap: 18 }}>
-            {/* the plank the books stand on */}
-            <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 22 + COVER_H + 2, height: 12, backgroundColor: C.ink, borderRadius: 3 }} />
-            <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 22 + COVER_H + 14, height: 6, backgroundColor: C.paper2 }} />
             {books.map((b, i) => (
               <Pressable key={b.id} accessibilityRole="button" accessibilityLabel={b.title} onPress={() => router.push(`/book/${b.id}`)} style={({ pressed }) => ({ width: TW, opacity: pressed ? 0.85 : 1 })}>
-                <Cover id={b.id} title={b.title} w={TW} tilt={i % 2 ? 1.5 : -1.5} lift />
-                <View style={{ gap: 5, marginTop: 24 }}>
+                <Cover id={b.id} title={b.title} img={coverUri(b.cover)} w={TW} tilt={i % 2 ? 1.5 : -1.5} lift />
+                <View style={{ gap: 5, marginTop: 38 }}>
                   <Text numberOfLines={2} style={{ ...T.heading, fontSize: 16, lineHeight: 20 }}>{b.title}</Text>
                   <Text style={{ ...T.caption, color: C.muted }}>{info?.started[b.id] ? `Sayfa ${info.page[b.id]} / ${b.pages}` : `${b.pages} sayfa · yeni`}</Text>
                 </View>
@@ -129,7 +145,20 @@ export default function Home() {
             )}
             {!!all.length && !books.length && <Text style={{ ...styles.muted, paddingVertical: 40 }}>Bu filtrede kitap yok.</Text>}
           </ScrollView>
+          </View>
         )}
+
+        <Pressable accessibilityRole="button" onPress={() => router.push('/buddy')} style={{ marginHorizontal: 20, marginTop: 34 }}>
+          {({ pressed }) => (
+            <Sticker fill={C.paper2} stroke={C.ink} shadow={C.ink} off={5} r={R.card} seed={8} sunk={pressed} style={{ marginRight: 5, marginBottom: 5 }} contentStyle={{ paddingVertical: 18, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ ...T.heading, fontSize: 18 }}>Okuma arkadaşı</Text>
+                <Text style={{ ...T.hand, fontSize: 24, lineHeight: 25, color: C.ink }}>sesli oku, takılınca sor{' '}</Text>
+              </View>
+              <Icon name="chat" bold size={24} color={C.ink} />
+            </Sticker>
+          )}
+        </Pressable>
 
         {!!info?.words && (
           <Pressable accessibilityRole="button" onPress={() => router.navigate('/words')} style={{ marginHorizontal: 20, marginTop: 34 }}>

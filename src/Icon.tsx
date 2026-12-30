@@ -21,12 +21,15 @@ import { TextAlignLeftIcon } from 'phosphor-react-native/src/icons/TextAlignLeft
 import { ArrowRightIcon } from 'phosphor-react-native/src/icons/ArrowRight';
 import { ArrowLeftIcon } from 'phosphor-react-native/src/icons/ArrowLeft';
 import { XIcon } from 'phosphor-react-native/src/icons/X';
+import { MicrophoneIcon } from 'phosphor-react-native/src/icons/Microphone';
 import { BookOpenTextIcon } from 'phosphor-react-native/src/icons/BookOpenText';
 import { HeadphonesIcon } from 'phosphor-react-native/src/icons/Headphones';
 import { TextAaIcon } from 'phosphor-react-native/src/icons/TextAa';
 import { TrashIcon } from 'phosphor-react-native/src/icons/Trash';
 import { BooksIcon } from 'phosphor-react-native/src/icons/Books';
 import { ArchiveIcon } from 'phosphor-react-native/src/icons/Archive';
+import { CameraIcon } from 'phosphor-react-native/src/icons/Camera';
+import { ChatCircleIcon } from 'phosphor-react-native/src/icons/ChatCircle';
 import { CheckCircleIcon } from 'phosphor-react-native/src/icons/CheckCircle';
 import { XCircleIcon } from 'phosphor-react-native/src/icons/XCircle';
 
@@ -38,8 +41,8 @@ const SET = {
   play: PlayIcon, pause: PauseIcon, sound: SpeakerHighIcon, home: HouseIcon, bookmark: BookmarkSimpleIcon, notebook: NotebookIcon,
   gauge: GaugeIcon, filePlus: FilePlusIcon, sliders: SlidersHorizontalIcon, sun: SunIcon, sunLow: SunDimIcon,
   alignLeft: TextAlignLeftIcon, alignJustify: TextAlignJustifyIcon,
-  arrowR: ArrowRightIcon, arrowL: ArrowLeftIcon, close: XIcon, read: BookOpenTextIcon, headphones: HeadphonesIcon, textSize: TextAaIcon,
-  trash: TrashIcon, books: BooksIcon, drawer: ArchiveIcon, yes: CheckCircleIcon, no: XCircleIcon,
+  arrowR: ArrowRightIcon, arrowL: ArrowLeftIcon, close: XIcon, read: BookOpenTextIcon, headphones: HeadphonesIcon, textSize: TextAaIcon, mic: MicrophoneIcon,
+  trash: TrashIcon, books: BooksIcon, drawer: ArchiveIcon, yes: CheckCircleIcon, no: XCircleIcon, camera: CameraIcon, chat: ChatCircleIcon,
 } satisfies Record<string, Glyph>;
 
 const LINES = { leadTight: [8, 11, 14, 17], leadNormal: [6.5, 11, 15.5, 20], leadLoose: [5, 12, 19] } as const;

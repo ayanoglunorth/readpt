@@ -10,6 +10,8 @@ export type ExtractProps = {
   onChunk?: (pages: RawPage[]) => void;
   onProgress: (n: number, total: number) => void;
   onDone: (pages: RawPage[]) => void;
+  /** Base64 JPEG of page 1, sent once at the start of a fresh import. */
+  onCover?: (base64: string) => void;
   onError: (message: string) => void;
 };
 
@@ -19,6 +21,7 @@ export const CHUNK = 50;
 export type PdfMessage =
   | { type: 'ready' }
   | { type: 'start'; total: number }
+  | { type: 'cover'; data: string }
   | { type: 'page'; n: number; items: RawItem[] }
   | { type: 'done' }
   | { type: 'error'; message: string };

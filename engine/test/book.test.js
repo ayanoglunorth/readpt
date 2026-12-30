@@ -57,6 +57,11 @@ test('clampRange: ordered and inside the book', () => {
   assert.deepStrictEqual(DS.clampRange(2, 2, 9), [2, 2]);
 });
 
+test('segments: a word with Turkish letters stays whole', () => {
+  assert.deepStrictEqual(DS.segments('başka ığdır').filter(s => s.word).map(s => s.text), ['başka', 'ığdır']);
+  assert.strictEqual(DS.pickBookWords(['Başka şeyler değil, ağaçlar.'], 0, {}, 20).length, 0);
+});
+
 test('segments: words and the text between them, with start offsets', () => {
   const s = DS.segments("Hi, it's Tom.");
   assert.deepStrictEqual(s.map(x => [x.text, x.word, x.start]), [['Hi', true, 0], [', ', false, 2], ["it's", true, 4], [' ', false, 8], ['Tom', true, 9], ['.', false, 12]]);
@@ -95,4 +100,10 @@ test('garbled: symbol soup from an unmapped font is flagged, real prose in Engli
   assert.ok(!DS.garbled(['George ran after the paper boat that Bill had made, while the rain fell on the window.']));
   assert.ok(!DS.garbled(['George’un peşinden koştuğu kağıttan gemi Bill’in eseriydi. Onu yatağına oturmuş görmüştü.']));
   assert.ok(!DS.garbled(['1 2'])); // too short to judge
+});
+
+test('buildPages: a first-line indent starts a paragraph even with no gap between lines', () => {
+  const at = (str, y, x) => ({ str, x, y, h: 12 });
+  const [paras] = DS.buildPages([{ items: [at('One begins here', 700, 62), at('and goes on.', 686, 50), at('Two begins here', 672, 62), at('and ends.', 658, 50)] }]);
+  assert.deepStrictEqual(paras, ['One begins here and goes on.', 'Two begins here and ends.']);
 });
