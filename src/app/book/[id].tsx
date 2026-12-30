@@ -86,7 +86,6 @@ export default function BookScreen() {
           <View style={{ gap: 10 }}>
             <Btn label="Kelime testini başlat" arrow onPress={() => router.push({ pathname: '/quiz', params: { id, from: String(a), to: String(b), n: String(n) } })} />
             <Btn label={`Doğrudan oku · sayfa ${resume}`} kind="soft" icon="read" onPress={() => router.push(`/read/${id}`)} />
-            <Btn label="Okuma arkadaşıyla oku" kind="soft" icon="chat" onPress={() => router.push(`/buddy?id=${id}&page=${resume}&para=${pos.page === resume ? pos.para : 0}`)} />
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Btn label="Kapağı değiştir" kind="soft" icon="filePlus" style={{ flex: 1 }} onPress={changeCover} />

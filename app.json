@@ -52,9 +52,7 @@
         {
           "cameraPermission": "Kitap sayfalarını taramak için kamera kullanılır."
         }
-      ],
-      "expo-audio",
-      "expo-asset"
+      ]
     ]
   }
 }

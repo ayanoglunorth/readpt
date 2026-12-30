@@ -42,7 +42,7 @@ const SET = {
   gauge: GaugeIcon, filePlus: FilePlusIcon, sliders: SlidersHorizontalIcon, sun: SunIcon, sunLow: SunDimIcon,
   alignLeft: TextAlignLeftIcon, alignJustify: TextAlignJustifyIcon,
   arrowR: ArrowRightIcon, arrowL: ArrowLeftIcon, close: XIcon, read: BookOpenTextIcon, headphones: HeadphonesIcon, textSize: TextAaIcon, mic: MicrophoneIcon,
-  trash: TrashIcon, books: BooksIcon, drawer: ArchiveIcon, yes: CheckCircleIcon, no: XCircleIcon, camera: CameraIcon, chat: ChatCircleIcon,
+  trash: TrashIcon, books: BooksIcon, drawer: ArchiveIcon, yes: CheckCircleIcon, no: XCircleIcon, camera: CameraIcon,
 } satisfies Record<string, Glyph>;
 
 const LINES = { leadTight: [8, 11, 14, 17], leadNormal: [6.5, 11, 15.5, 20], leadLoose: [5, 12, 19] } as const;

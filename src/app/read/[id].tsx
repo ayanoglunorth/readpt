@@ -413,7 +413,6 @@ export default function Reader() {
               ))}
             </View>
           </View>
-          <Btn label="Okuma arkadaşı" kind="soft" icon="chat" onPress={() => { pause(); stopListen(); router.push(`/buddy?id=${id}&page=${page}&para=${startPara.current}`); }} />
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}>
             <Segmented label="Okuma hızı" value={prefs.rate} onChange={v => change({ rate: v })} options={[0.6, 0.8, 1].map(r => ({ value: r, label: `${r}×` }))} />
             <Segmented label="Aksan" value={prefs.voice ? undefined : prefs.lang} onChange={v => change({ lang: v, voice: undefined })} options={[{ value: 'en-US' as const, label: 'US' }, { value: 'en-GB' as const, label: 'UK' }]} />

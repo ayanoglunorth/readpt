@@ -1,8 +1,7 @@
 // Everything the app remembers, in AsyncStorage as JSON. Reads never throw: a missing or broken value gives the default.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-export type Prefs = { level: string; rate: number; lang: 'en-US' | 'en-GB'; font: number; placed: boolean; theme: number; dim: number; align: 'left' | 'justify'; leading: number; voice?: string;
-  buddyKey?: string; buddyTone?: 'friend' | 'honest' | 'coach'; buddyAsk?: 'tr' | 'en' }; // the reading buddy: call-out phrase, tone, language of the questions
+export type Prefs = { level: string; rate: number; lang: 'en-US' | 'en-GB'; font: number; placed: boolean; theme: number; dim: number; align: 'left' | 'justify'; leading: number; voice?: string };
 // tr: the paired Turkish PDF (pages stored under tr.id); offset shifts which Turkish page matches an English page.
 // src: 'photos' for a book made of scanned page photos (more pages can be added).
 export type Book = { id: string; title: string; pages: number; textPages: number; at: number; cover?: string; src?: 'photos'; tr?: { id: string; pages: number; offset: number } };
@@ -10,7 +9,7 @@ export type Pos = { page: number; para: number };
 export type SavedWord = { word: string; translation: string; from: 'en'; to: 'tr'; context: string; at: number; box?: number; due?: number };
 export type Vocab = Record<string, 'k' | 'l'>;
 
-export const DEFAULT_PREFS: Prefs = { level: 'A2', rate: 0.8, lang: 'en-US', font: 19, placed: false, theme: 0, dim: 1, align: 'left', leading: 1, buddyKey: 'hey read buddy', buddyTone: 'friend', buddyAsk: 'tr' };
+export const DEFAULT_PREFS: Prefs = { level: 'A2', rate: 0.8, lang: 'en-US', font: 19, placed: false, theme: 0, dim: 1, align: 'left', leading: 1 };
 
 const read = async <T,>(key: string, fallback: T): Promise<T> => {
   try { const s = await AsyncStorage.getItem(key); return s ? (JSON.parse(s) as T) : fallback; } catch { return fallback; }
@@ -55,11 +54,5 @@ export type Stats = { device: number; worker: number };
 const NO_STATS: Stats = { device: 0, worker: 0 };
 export const addStats = (s: Stats) => update<Stats>('stats', NO_STATS, v => ({ device: v.device + s.device, worker: v.worker + s.worker }));
 export const takeStats = async (): Promise<Stats> => { let taken = NO_STATS; await update<Stats>('stats', NO_STATS, v => { taken = v; return NO_STATS; }); return taken; };
-
-// Characters sent to each cloud voice this month, so a free monthly allowance is never exceeded (see DS.pickTts).
-export type TtsUsage = { month: string; azure: number; google: number };
-const thisMonth = () => new Date().toISOString().slice(0, 7);
-export const getTtsUsage = async (): Promise<TtsUsage> => { const u = await read<TtsUsage>('ttsUsage', { month: thisMonth(), azure: 0, google: 0 }); return u.month === thisMonth() ? u : { month: thisMonth(), azure: 0, google: 0 }; };
-export const addTtsUsage = (p: 'azure' | 'google', n: number) => update<TtsUsage>('ttsUsage', { month: thisMonth(), azure: 0, google: 0 }, u => { const v = u.month === thisMonth() ? u : { month: thisMonth(), azure: 0, google: 0 }; return { ...v, [p]: v[p] + n }; });
 
 export const storage = { read, write, remove: (key: string) => AsyncStorage.removeItem(key) };

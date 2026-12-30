@@ -148,18 +148,6 @@ export default function Home() {
           </View>
         )}
 
-        <Pressable accessibilityRole="button" onPress={() => router.push('/buddy')} style={{ marginHorizontal: 20, marginTop: 34 }}>
-          {({ pressed }) => (
-            <Sticker fill={C.paper2} stroke={C.ink} shadow={C.ink} off={5} r={R.card} seed={8} sunk={pressed} style={{ marginRight: 5, marginBottom: 5 }} contentStyle={{ paddingVertical: 18, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ ...T.heading, fontSize: 18 }}>Okuma arkadaşı</Text>
-                <Text style={{ ...T.hand, fontSize: 24, lineHeight: 25, color: C.ink }}>sesli oku, takılınca sor{' '}</Text>
-              </View>
-              <Icon name="chat" bold size={24} color={C.ink} />
-            </Sticker>
-          )}
-        </Pressable>
-
         {!!info?.words && (
           <Pressable accessibilityRole="button" onPress={() => router.navigate('/words')} style={{ marginHorizontal: 20, marginTop: 34 }}>
             {({ pressed }) => (
