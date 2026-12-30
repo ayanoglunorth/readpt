@@ -1,4 +1,4 @@
-import { createElement, useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { pdfHtml } from './html';
 import { CHUNK, type ExtractProps, type PdfMessage, type RawPage } from './types';
 
@@ -7,7 +7,7 @@ export default function PdfExtractor({ source, initial, startAt, onChunk, onProg
   const frame = useRef<HTMLIFrameElement | null>(null);
   const html = useMemo(() => pdfHtml(), []);
   const cb = useRef({ onProgress, onDone, onError, onChunk, onCover });
-  cb.current = { onProgress, onDone, onError, onChunk, onCover };
+  useEffect(() => { cb.current = { onProgress, onDone, onError, onChunk, onCover }; });
   useEffect(() => {
     const pages: RawPage[] = initial ? [...initial] : [];
     let total = 0;
@@ -24,5 +24,5 @@ export default function PdfExtractor({ source, initial, startAt, onChunk, onProg
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, [source, initial, startAt]);
-  return createElement('iframe', { ref: frame, srcDoc: html, style: { position: 'absolute', width: 1, height: 1, opacity: 0, border: 0 } });
+  return <iframe ref={frame} srcDoc={html} style={{ position: 'absolute', width: 1, height: 1, opacity: 0, border: 0 }} />;
 }

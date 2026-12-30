@@ -3,7 +3,7 @@
 import { DS } from './ds.js';
 
   const row = w => [w.word, w.translation || '', w.context || '', `${w.from}-${w.to}`, new Date(w.at).toISOString().slice(0, 10)];
-  // A leading = + - @ (or tab/CR) would run as a spreadsheet formula (subtitle text is page-controlled), so it gets a ' prefix.
+  // A leading = + - @ (or tab/CR) would run as a spreadsheet formula (the text comes from a book the app did not write), so it gets a ' prefix.
   const csvField = s => {
     if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
     return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;

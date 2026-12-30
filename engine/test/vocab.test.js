@@ -97,3 +97,8 @@ test('limitedFetcher: at most `limit` in flight, one fetch per key, urgent first
   await assert.rejects(g.get('x'));
   await assert.rejects(g.get('x')); // not cached: asked again, not a stale rejection
 });
+
+test('isSingleWord: only one short word may leave the phone', () => {
+  for (const w of ['harbor', "don't", 'kitap', 'ağaç', 'İstanbul']) assert.equal(DS.isSingleWord(w), true, w);
+  for (const w of ['the harbor', 'gloomy, harbor', '', 'a'.repeat(41), 'line\nbreak']) assert.equal(DS.isSingleWord(w), false, w);
+});

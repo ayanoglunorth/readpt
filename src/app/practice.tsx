@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { DS } from '../../engine';
 import { changeWords, getWords, type SavedWord } from '../store';
@@ -15,7 +15,7 @@ export default function Practice() {
   const [items, setItems] = useState<Item[] | null>(null);
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
-  const right = useRef(0);
+  const [right, setRight] = useState(0);
 
   useEffect(() => { getWords().then(ws => setItems(DS.makeSession(ws, Date.now()))); }, []);
 
@@ -26,7 +26,7 @@ export default function Practice() {
       <Screen title="Pratik">
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 6 }}>
           <Text style={{ ...T.hand, fontSize: 28, color: C.orangeDeep }}>bitti{'\u00A0'}</Text>
-          <Text style={{ fontFamily: F.black, fontSize: 96, lineHeight: 100, letterSpacing: -3, color: C.ink }}>{right.current}<Text style={{ color: C.muted }}>/{items.length}</Text></Text>
+          <Text style={{ fontFamily: F.black, fontSize: 96, lineHeight: 100, letterSpacing: -3, color: C.ink }}>{right}<Text style={{ color: C.muted }}>/{items.length}</Text></Text>
           <Squiggle w={140} />
         </View>
         <Btn label="Kelime defterine dön" arrow onPress={() => router.back()} />
@@ -39,7 +39,7 @@ export default function Practice() {
     if (picked) return;
     setPicked(o);
     const ok = o === it.q.answer;
-    if (ok) right.current++;
+    if (ok) setRight(n => n + 1);
     if (!it.free) await changeWords(v => v.map(w => (w.word === it.word.word ? DS.gradeWord(w, ok, Date.now()) : w)));
   };
 

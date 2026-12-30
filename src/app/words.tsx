@@ -12,10 +12,10 @@ import { C, F, T } from '../theme';
 import { Btn, Screen, styles } from '../ui';
 
 export default function Words() {
-  const [loaded] = useFocusLoad(getWords, [] as SavedWord[], 'words');
+  const [{ list: loaded, now }] = useFocusLoad(async () => ({ list: await getWords(), now: Date.now() }), { list: [] as SavedWord[], now: 0 }, 'words');
   const [removed, setRemoved] = useState<string[]>([]);
   const words = loaded.filter(w => !removed.includes(w.word));
-  const due = words.filter(w => (w.due ?? 0) <= Date.now()).length;
+  const due = words.filter(w => (w.due ?? 0) <= now).length;
 
   const head = (
     <View style={{ gap: 14, paddingBottom: 10 }}>

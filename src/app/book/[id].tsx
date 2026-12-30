@@ -10,6 +10,7 @@ import { Cover, toneOf } from '../../Cover';
 import { useFocusLoad } from '../../hooks';
 import { getBooks, getPos, getPrefs, removeBook, setBookCover, setBookTr, storage } from '../../store';
 import { useImport } from '../../useImport';
+import { usePhotoImport } from '../../usePhotoImport';
 import Svg, { Path } from 'react-native-svg';
 import { Grain, tornPath } from '../../paper';
 import { C, F, T } from '../../theme';
@@ -21,8 +22,9 @@ export default function BookScreen() {
   const insets = useSafeAreaInsets();
   const [data, ready, reload] = useFocusLoad(async () => ({ book: (await getBooks()).find(b => b.id === id) ?? null, pos: await getPos(id), level: (await getPrefs()).level }), null);
   const imp = useImport(reload);
-  const [from, setFrom] = useState<number | null>(null);
-  const [to, setTo] = useState<number | null>(null);
+  const photo = usePhotoImport();
+  const [from, setFrom] = useState<number | null>(qFrom ? Number(qFrom) : null);
+  const [to, setTo] = useState<number | null>(qTo ? Number(qTo) : null);
   const [n, setN] = useState(20);
   const [sure, setSure] = useState(false);
   if (!ready || !data) return <Screen title="Kitap"><Text style={styles.muted}>…</Text></Screen>;
@@ -76,6 +78,13 @@ export default function BookScreen() {
           <Progress value={resume / book.pages} />
 
           <Text accessibilityRole="header" style={{ ...T.title, fontSize: 24, marginTop: 8 }}>Bugünkü sayfalar</Text>
+          {book.src === 'photos' && (photo.busy ? (
+            <View style={{ gap: 8 }}>
+              <Text style={styles.muted}>Sayfalar okunuyor {photo.busy.n + 1} / {photo.busy.total}</Text>
+              <Progress value={photo.busy.n / photo.busy.total} />
+            </View>
+          ) : <Btn label="Yeni sayfa tara" kind="outline" icon="camera" onPress={() => photo.scan(id)} />)}
+          {!!photo.msg && <Text style={{ ...styles.muted, color: C.danger }}>{photo.msg}</Text>}
           <RangePicker pages={book.pages} resume={resume} from={a} to={b} onChange={(x, y) => { setFrom(x); setTo(y); }} />
           <View style={{ gap: 10 }}>
             <Text style={{ ...styles.muted }}>En çok kaç soru?</Text>

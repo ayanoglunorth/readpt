@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { DS } from '../../engine';
 import { prepareOnDevice } from '../lookup';
@@ -10,17 +10,16 @@ import { Btn, Choice, Progress, Screen, Squiggle, styles } from '../ui';
 
 // UI over DS.placementStart: 50 or fewer word questions (every sixth a non-word), then 15 sentence-completion items.
 export default function Placement() {
-  const s = useRef<any>(null);
-  if (!s.current) s.current = DS.placementStart();
+  const [s, setS] = useState<any>(() => DS.placementStart());
   const [, force] = useState(0);
   useEffect(prepareOnDevice, []); // the test takes minutes: download the translation model meanwhile
-  const answer = (v: boolean | number) => { s.current.answer(v); force(x => x + 1); };
-  const back = () => { s.current.back(); force(x => x + 1); };
-  const it = s.current.current;
-  const canBack = s.current.canBack();
+  const answer = (v: boolean | number) => { s.answer(v); force(x => x + 1); };
+  const back = () => { s.back(); force(x => x + 1); };
+  const it = s.current;
+  const canBack = s.canBack();
 
-  if (s.current.phase === 'done') {
-    const level: string = s.current.level;
+  if (s.phase === 'done') {
+    const level: string = s.level;
     return (
       <Screen title="Seviye testi" back={router.canGoBack()}>
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 6 }}>
@@ -30,18 +29,18 @@ export default function Placement() {
           <Text style={{ ...T.heading, fontSize: 22, marginTop: 10 }}>{String(DS.LEVEL_LABELS[DS.LEVELS.indexOf(level)]).split('·')[1]?.trim()}</Text>
         </View>
         <Btn label="Bu seviyeyi kullan" arrow onPress={async () => { await setPrefs({ level, placed: true }); router.replace('/'); }} />
-        <Btn label="Testi yeniden yap" kind="ghost" onPress={() => { s.current = DS.placementStart(); force(x => x + 1); }} />
+        <Btn label="Testi yeniden yap" kind="ghost" onPress={() => { setS(DS.placementStart()); }} />
       </Screen>
     );
   }
 
-  const words = s.current.phase === 'words';
-  const progress = words ? Math.min(1, s.current.n / 50) * 0.7 : 0.7 + 0.3 * (s.current.n / s.current.clozeTotal);
+  const words = s.phase === 'words';
+  const progress = words ? Math.min(1, s.n / 50) * 0.7 : 0.7 + 0.3 * (s.n / s.clozeTotal);
   return (
     <Screen title="Seviye testi" back={router.canGoBack()}>
       <View style={{ gap: 8 }}>
         <Progress value={progress} />
-        <Text style={{ ...styles.muted, fontSize: 13 }}>{words ? `Kelime ${s.current.n + 1}` : `Cümle ${s.current.n + 1} / ${s.current.clozeTotal}`}</Text>
+        <Text style={{ ...styles.muted, fontSize: 13 }}>{words ? `Kelime ${s.n + 1}` : `Cümle ${s.n + 1} / ${s.clozeTotal}`}</Text>
       </View>
       {it.kind === 'cloze' ? (
         <>

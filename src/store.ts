@@ -32,7 +32,6 @@ export const addBook = (b: Book) => update<Book[]>('books', [], v => [b, ...v.fi
 /** cover: file name of the picture in the books folder (a new name per change, so no image cache goes stale); null removes it. */
 export const setBookCover = (id: string, cover: string | null) => update<Book[]>('books', [], v => v.map(b => (b.id === id ? { ...b, cover: cover ?? undefined } : b)));
 export const setBookTr = (id: string, tr: Book['tr'] | null) => update<Book[]>('books', [], v => v.map(b => (b.id === id ? { ...b, tr: tr ?? undefined } : b)));
-export const renameBook = (id: string, title: string) => update<Book[]>('books', [], v => v.map(b => (b.id === id ? { ...b, title } : b)));
 export const removeBook = (id: string) => update<Book[]>('books', [], v => v.filter(x => x.id !== id));
 
 export const getPos = (id: string) => read<Pos>('pos:' + id, { page: 1, para: 0 });

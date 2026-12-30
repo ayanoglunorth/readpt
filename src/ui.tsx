@@ -88,7 +88,6 @@ export function Screen({ children, title, right, back = true, scroll, bottom, ta
   );
 }
 
-export const Card = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[styles.card, style]}>{children}</View>;
 export const Heading = ({ children }: { children: string }) => <Text accessibilityRole="header" style={{ ...T.title, color: C.ink }}>{children}</Text>;
 
 // Hand-drawn underline in orange, placed under the word it belongs to.
@@ -109,7 +108,6 @@ export function Progress({ value, color = C.orange, track = C.line }: { value: n
 }
 
 export const styles = StyleSheet.create({
-  card: { backgroundColor: C.card, borderRadius: R.card, padding: 18, gap: 12 },
   h1: { color: C.ink, ...T.title },
   body: { color: C.ink, ...T.body },
   muted: { color: C.muted, ...T.body, fontSize: 14, lineHeight: 20 },

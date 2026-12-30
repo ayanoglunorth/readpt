@@ -1,4 +1,5 @@
-// Pure vocabulary logic for the pre-video quiz: map a subtitle word to a CEFR headword, pick words to quiz, estimate a level.
+// Pure vocabulary logic for the pre-reading quiz: map a word of a text to a CEFR headword, rank the words to quiz.
+// Ported from the Looptions extension, so some names still speak of subtitles.
 // Data comes from words-en.js (CEFR-J + Octanove). Runs in Node too.
 import { DS } from './ds.js';
 
@@ -79,6 +80,9 @@ import { DS } from './ds.js';
   // Latin-1/Extended letters count too (no Unicode property classes in Hermes): a Turkish or accented word stays whole instead of
   // splitting at ş, ğ, ı, é... into junk fragments like "ba" or "na".
   DS.WORD_RE = /[A-Za-zÀ-ÖØ-öø-ɏ]+(?:['’][A-Za-zÀ-ÖØ-öø-ɏ]+)*/g;
+
+  // True for one word of ordinary length. The only thing lookup.ts may send to a server: never a phrase or a line of the book.
+  DS.isSingleWord = s => s.length <= 40 && (s.match(DS.WORD_RE)?.[0] === s);
 
   // Words in `texts` above `levelRank` that `vocab` (word -> 'k' | 'l') has not seen, ranked: next two levels first, then by
   // how often the video says them, then easier first.

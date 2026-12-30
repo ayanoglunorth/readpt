@@ -102,6 +102,19 @@ DS.buildPages = rawPages => {
   });
 };
 
+// The sentence of `texts` a quiz word comes from. One that has the word as it is wins (practice can blank it), else one with
+// an inflected form of it; '' when there is none.
+DS.wordContext = (texts, word) => {
+  let other = '';
+  for (const t of texts) {
+    for (const m of t.matchAll(DS.WORD_RE)) {
+      if (m[0].toLowerCase() === word) return DS.sentenceAt(t, m.index);
+      if (!other && DS.bookHeadword(m[0])?.word === word) other = DS.sentenceAt(t, m.index);
+    }
+  }
+  return other;
+};
+
 // 1-based page range, ordered and inside the book.
 // maxSpan (optional) caps how many pages the range may cover.
 DS.clampRange = (from, to, pageCount, maxSpan) => {

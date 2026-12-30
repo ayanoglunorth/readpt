@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { DS } from '../../engine';
 import { loadPages } from '../bookFiles';
@@ -14,7 +14,8 @@ const NO_MEANING = 'Anlam bulunamadı';
 
 export default function QuizScreen() {
   const { id, from, to, n } = useLocalSearchParams<{ id: string; from: string; to: string; n: string }>();
-  const quiz = useRef<any>(null);
+  const [quiz, setQuiz] = useState<any>(null);
+  const [texts, setTexts] = useState<string[]>([]);
   const [status, setStatus] = useState<'loading' | 'empty' | 'ready'>('loading');
   const [, force] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -26,26 +27,28 @@ export default function QuizScreen() {
       const [pages, prefs, vocab] = await Promise.all([loadPages(id), getPrefs(), getVocab()]);
       const texts = (pages ?? []).slice(+from - 1, +to).filter(p => !DS.garbled(p)).flat(); // symbol-soup pages only yield junk words
       const words = DS.pickBookWords(texts, DS.LEVELS.indexOf(prefs.level), vocab, +n);
-      quiz.current = DS.quizStart(words);
-      setStatus(quiz.current ? 'ready' : 'empty');
+      const q = DS.quizStart(words);
+      setTexts(texts);
+      setQuiz(q);
+      setStatus(q ? 'ready' : 'empty');
     })();
   }, [id, from, to, n]);
 
   const finish = async () => {
-    const s: Summary = quiz.current.summary();
+    const s: Summary = quiz.summary();
     setSummary(s); // before the save: once the quiz is done there is no card left to render
     await addVocab(DS.quizVocab(s));
   };
   const next = async (known: boolean) => {
-    quiz.current.answer(known);
+    quiz.answer(known);
     setFlipped(false); setMeaning(undefined); force(x => x + 1);
-    if (quiz.current.done) await finish();
+    if (quiz.done) await finish();
   };
   const dontKnow = () => {
     setFlipped(true);
-    lookup(quiz.current.current.word, true).then(setMeaning);
+    lookup(quiz.current.word, true).then(setMeaning);
   };
-  const skip = async () => { quiz.current.skip(); await finish(); };
+  const skip = async () => { quiz.skip(); await finish(); };
   // The saved resume position is not touched: the reader starts at the test's first page and saves only once you read.
   const read = () => router.replace({ pathname: '/read/[id]', params: { id, page: from } });
 
@@ -61,16 +64,16 @@ export default function QuizScreen() {
       </Screen>
     );
   }
-  if (summary) return <SummaryView summary={summary} onRead={read} />;
+  if (summary) return <SummaryView summary={summary} texts={texts} onRead={read} />;
 
-  const cur = quiz.current.current;
-  const sm: Summary = quiz.current.summary();
+  const cur = quiz.current;
+  const sm: Summary = quiz.summary();
   const done = sm.known.length + sm.unknown.length;
   return (
     <Screen title="Kelime testi">
       <View style={{ gap: 8 }}>
-        <Progress value={done / quiz.current.total} />
-        <Text style={{ ...styles.muted, fontSize: 13 }}>{done + 1} / {quiz.current.total}</Text>
+        <Progress value={done / quiz.total} />
+        <Text style={{ ...styles.muted, fontSize: 13 }}>{done + 1} / {quiz.total}</Text>
       </View>
       <View style={{ flex: 1, justifyContent: 'center' }}>
         <Sticker fill={C.card} stroke={C.ink} shadow={C.ink} off={7} r={22} seed={9} style={{ marginRight: 7, marginBottom: 7, transform: [{ rotate: '-1.5deg' }] }} contentStyle={{ minHeight: 280, paddingHorizontal: 22, justifyContent: 'center', alignItems: 'center', gap: 16 }}>
@@ -94,14 +97,18 @@ export default function QuizScreen() {
   );
 }
 
-function SummaryView({ summary, onRead }: { summary: Summary; onRead: () => void }) {
+function SummaryView({ summary, texts, onRead }: { summary: Summary; texts: string[]; onRead: () => void }) {
   const [tr, setTr] = useState<Record<string, string | null>>({});
   const [saved, setSaved] = useState(false);
   useEffect(() => { summary.unknown.forEach(w => lookup(w).then(t => setTr(p => ({ ...p, [w]: t })))); }, [summary]);
   const saveAll = async () => {
-    for (const w of summary.unknown) await saveWord({ word: w, translation: tr[w] ?? '', from: 'en', to: 'tr', context: '', at: Date.now() });
     setSaved(true);
+    const { words, vocab } = DS.quizSave(summary.unknown, tr, texts, Date.now());
+    for (const w of words) await saveWord(w);
+    await addVocab(vocab);
   };
+  // Saving waits for every meaning; a word without one is left out and will be asked again.
+  const ready = summary.unknown.every(w => w in tr) && summary.unknown.some(w => tr[w]);
   return (
     <Screen title="Sonuç">
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 14 }}>
@@ -117,7 +124,7 @@ function SummaryView({ summary, onRead }: { summary: Summary; onRead: () => void
         ))}
         <Grain />
       </ScrollView>
-      {!!summary.unknown.length && <Btn label={saved ? 'Kaydedildi' : 'Hepsini kaydet'} kind={saved ? 'soft' : 'outline'} icon={saved ? 'check' : undefined} disabled={saved} onPress={saveAll} />}
+      {!!summary.unknown.length && <Btn label={saved ? 'Kaydedildi' : 'Hepsini kaydet'} kind={saved ? 'soft' : 'outline'} icon={saved ? 'check' : undefined} disabled={saved || !ready} onPress={saveAll} />}
       <Btn label="Okumaya başla" arrow onPress={onRead} />
     </Screen>
   );

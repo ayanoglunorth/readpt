@@ -30,5 +30,4 @@ export const T = {
 } as const;
 export const R = { control: 14, tile: 16, card: 20, sheet: 28, btn: 28, pill: 999 } as const;
 // Hard-edged paper shadow: soft, low, warm. Only for lifted covers and sheets.
-export const LIFT = { shadowColor: '#3b2a10', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.18, shadowRadius: 16, elevation: 6 } as const;
 export const MAX_W = 560;

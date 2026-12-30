@@ -76,10 +76,4 @@ import { DS } from './ds.js';
   };
 
   DS.abilityDone = (st, nWords) => nWords >= MAX_WORDS || (nWords >= MIN_WORDS && DS.abilitySd(st) < STOP_SD);
-
-  // Pre-video quiz answers carry the same signal as placement words; words without a frequency rank say nothing.
-  DS.abilityAfterQuiz = (st, answers) => answers.reduce((s, a) => {
-    const rank = DS.freqRank(a.word);
-    return rank ? DS.abilityUpdate(s, { kind: 'word', rank }, a.known) : s;
-  }, st);
 export default DS;

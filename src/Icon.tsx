@@ -29,7 +29,6 @@ import { TrashIcon } from 'phosphor-react-native/src/icons/Trash';
 import { BooksIcon } from 'phosphor-react-native/src/icons/Books';
 import { ArchiveIcon } from 'phosphor-react-native/src/icons/Archive';
 import { CameraIcon } from 'phosphor-react-native/src/icons/Camera';
-import { ChatCircleIcon } from 'phosphor-react-native/src/icons/ChatCircle';
 import { CheckCircleIcon } from 'phosphor-react-native/src/icons/CheckCircle';
 import { XCircleIcon } from 'phosphor-react-native/src/icons/XCircle';
 

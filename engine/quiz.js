@@ -22,7 +22,14 @@ DS.quizStart = words => {
   return q;
 };
 
-// The `vocab` entries a finished quiz writes: 'k' knew it, 'l' learning.
-DS.quizVocab = ({ known, unknown }) => Object.fromEntries([...known.map(w => [w, 'k']), ...unknown.map(w => [w, 'l'])]);
+// The `vocab` entries a finished quiz writes: only what was known ('k'). An unknown word is marked 'l' when it is saved
+// (quizSave), so one that was not saved is asked again.
+DS.quizVocab = ({ known }) => Object.fromEntries(known.map(w => [w, 'k']));
+
+// Notebook entries and `vocab` marks for the unknown words that have a meaning (translations: word -> meaning or null).
+DS.quizSave = (unknown, translations, texts, at) => {
+  const words = unknown.filter(w => translations[w]).map(word => ({ word, translation: translations[word], from: 'en', to: 'tr', context: DS.wordContext(texts, word), at }));
+  return { words, vocab: Object.fromEntries(words.map(w => [w.word, 'l'])) };
+};
 
 export default DS;

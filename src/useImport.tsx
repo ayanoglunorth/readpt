@@ -45,7 +45,7 @@ export function useImport(onFinished?: () => void) {
     if (!j) return;
     const pages: string[][] = DS.buildPages(raw);
     const textPages = pages.filter(p => p.length).length;
-    if (!textPages) return setMsg('Bu PDF’te seçilebilir metin yok (görsel tabanlı). Şimdilik yalnızca metin katmanı olan PDF’ler çalışıyor.');
+    if (!textPages) return setMsg('Bu PDF’te seçilebilir metin yok (görsel tabanlı). Kitabın sayfalarını kamerayla tarayabilirsin.');
     await savePages(j.id, pages);
     await savePdf(j.id, j.uri).catch(() => {}); // only the page view needs it
     await deleteDraft(j.id);

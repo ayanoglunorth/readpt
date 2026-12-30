@@ -22,11 +22,7 @@ test('skip ends the quiz at once; unanswered words are left out of the summary a
   q.skip();
   assert.strictEqual(q.done, true);
   assert.deepStrictEqual(q.summary(), { known: [], unknown: ['a1'] });
-  assert.deepStrictEqual(DS.quizVocab(q.summary()), { a1: 'l' });
-});
-
-test('quizVocab marks known words k and unknown words l', () => {
-  assert.deepStrictEqual(DS.quizVocab({ known: ['x'], unknown: ['y', 'z'] }), { x: 'k', y: 'l', z: 'l' });
+  assert.deepStrictEqual(DS.quizVocab(q.summary()), {});
 });
 
 test('fewer than QUIZ_MIN candidates means no quiz', () => {

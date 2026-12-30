@@ -21,6 +21,7 @@ const fetcher = DS.limitedFetcher(async (key: string) => {
 // Loaded lazily: the package throws on import when the installed app binary lacks its native module (Expo Go, an old build); then everything goes to the Worker.
 let native: typeof import('expo-translate-text') | null | undefined;
 function engine() {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded lazily: throws without the native module
   if (native === undefined) { try { native = require('expo-translate-text'); } catch { native = null; } }
   return native;
 }
@@ -65,6 +66,7 @@ export async function lookup(word: string, urgent = false, from: 'en' | 'tr' = '
   if (cached) return cached;
   const local = await onDevice(w, from);
   if (local) { putTranslation(key, local).catch(() => {}); count('device').catch(() => {}); return local; }
+  if (!URL || !DS.isSingleWord(w)) return null; // copyright: a book is never sent out in pieces larger than one word
   count('worker').catch(() => {});
   try {
     const text: string = await fetcher.get(key, urgent);

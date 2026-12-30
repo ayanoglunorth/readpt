@@ -19,8 +19,32 @@ import { Slider } from '../../Slider';
 import { Btn, Chip, IconBtn, NumField, Segmented, styles } from '../../ui';
 
 const LEADING = [1.4, 1.62, 1.9];
+const NO_OFFLINE = 'Telefonda çevrimdışı İngilizce konuşma tanıma yok. Paket iniyorsa birazdan tekrar dene.';
 type Hl = { para: number; start: number; len: number } | null;
 type Sel = { word: string; context: string; from: 'en' | 'tr' }; // from: the language the word is in
+
+// A segment of the top mode/language switch.
+function Toggle({ th, label, on, onPress }: { th: (typeof READ_THEMES)[number]; label: string; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress}
+      style={{ borderRadius: 999, paddingHorizontal: 18, height: 38, justifyContent: 'center', backgroundColor: on ? th.bar : 'transparent' }}>
+      <Text style={{ fontFamily: F.uiSemi, fontSize: 14, color: on ? th.barInk : th.mute }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+// A round cut-paper button in the reading theme's inks.
+function Hold({ th, icon, label, onPress, disabled, on }: { th: (typeof READ_THEMES)[number]; icon: 'chevL' | 'chevR' | 'textSize' | 'arrowL' | 'mic'; label: string; onPress: () => void; disabled?: boolean; on?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled, expanded: on }} disabled={disabled} onPress={onPress} style={{ opacity: disabled ? 0.3 : 1, marginRight: 3, marginBottom: 3 }}>
+      {({ pressed }) => (
+        <Sticker fill={on ? th.ink : th.bg} stroke={th.ink} shadow={th.ink} off={3} r={24} seed={icon.length + 2} sw={1.8} sunk={pressed} contentStyle={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name={icon} size={22} bold color={on ? th.bg : th.ink} />
+        </Sticker>
+      )}
+    </Pressable>
+  );
+}
 
 export default function Reader() {
   const { id, page: startPage } = useLocalSearchParams<{ id: string; page?: string }>();
@@ -53,7 +77,7 @@ export default function Reader() {
   const startPara = useRef(0);
   const restored = useRef(false);
   const live = useRef({ page: 1, prefs: DEFAULT_PREFS, pages: null as string[][] | null });
-  live.current = { page, prefs, pages };
+  useEffect(() => { live.current = { page, prefs, pages }; });
   // Voice following: the follower over this page and the next (words, where each is), the page it was built for, and how many results in a row found nothing.
   const fol = useRef<{ f: ReturnType<typeof DS.follower>; where: number[][]; n: number; pg: number; para: number; miss: number } | null>(null);
   const go = useRef<(n: number) => void>(() => {});
@@ -76,7 +100,7 @@ export default function Reader() {
   }, [id, startPage]);
 
   // pgOverride: the page just turned to by audio, before React has re-rendered it into live.current.
-  const speakPara = useCallback((i: number, pgOverride?: number) => {
+  const speakPara = useCallback(function say(i: number, pgOverride?: number) {
     const { page: current, prefs: pr, pages: ps } = live.current;
     const pg = pgOverride ?? current;
     const paras = ps?.[pg - 1] ?? [];
@@ -85,7 +109,7 @@ export default function Reader() {
       const next = (ps ?? []).findIndex((p, k) => k >= pg && p.length);
       if (next < 0) { setPlaying(false); setHl(null); return; }
       ys.current = []; restored.current = true; setPage(next + 1); setPara(0); setSel(null);
-      speakPara(0, next + 1);
+      say(0, next + 1);
       return;
     }
     setPlaying(true); setHl({ para: i, start: -1, len: 0 });
@@ -95,7 +119,7 @@ export default function Reader() {
     speak(paras[i], {
       lang: pr.lang, rate: pr.rate, voice: pr.voice,
       onBoundary: (start, len) => setHl({ para: i, start, len }),
-      onDone: () => speakPara(i + 1, pg),
+      onDone: () => say(i + 1, pg),
       onStop: () => { setPlaying(false); setHl(null); },
     });
   }, [id]);
@@ -152,8 +176,8 @@ export default function Reader() {
     if (!canListen()) return setNote('Bu sürümde mikrofon takibi yok: uygulamanın yeniden derlenmesi gerekiyor.');
     pause(); setSel(null); setMode('text');
     arm(page, startPara.current);
-    const ok = await listen(live.current.prefs.lang, heard, why => { stopListen(); setNote('Dinleme durdu (' + why + ').'); });
-    if (!ok) { fol.current = null; return setNote('Mikrofon izni verilmedi.'); }
+    const res = await listen(live.current.prefs.lang, heard, why => { stopListen(); setNote(why === 'language-not-supported' ? NO_OFFLINE : 'Dinleme durdu (' + why + ').'); });
+    if (res !== 'ok') { fol.current = null; return setNote(res === 'denied' ? 'Mikrofon izni verilmedi.' : NO_OFFLINE); }
     setListening(true);
   };
   const openVoices = async () => {
@@ -161,7 +185,7 @@ export default function Reader() {
     if (voices.length) return;
     const good = (v: Speech.Voice) => v.quality === Speech.VoiceQuality.Enhanced;
     // Enhanced (higher quality) voices first, marked with ★.
-    const all = (await Speech.getAvailableVoicesAsync()).filter(v => v.language.toLowerCase().startsWith('en'))
+    const all = (await Speech.getAvailableVoicesAsync()).filter(v => v.language.toLowerCase().startsWith('en') && !v.identifier.includes('network')) // network voices send the text out
       .sort((a, b) => Number(good(b)) - Number(good(a)));
     // Android names are codes like "en-us-x-sfg#male_1-local", so show "en-US 1" there; iOS names are real ("Samantha").
     const n: Record<string, number> = {};
@@ -227,45 +251,29 @@ export default function Reader() {
     readFrom();
   };
   const garbled = DS.garbled(paras); // the PDF's fonts have no Unicode map: the text came out as symbols
-  const toggle = (label: string, on: boolean, onPress: () => void) => (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress}
-      style={{ borderRadius: 999, paddingHorizontal: 18, height: 38, justifyContent: 'center', backgroundColor: on ? th.bar : 'transparent' }}>
-      <Text style={{ fontFamily: F.uiSemi, fontSize: 14, color: on ? th.barInk : th.mute }}>{label}</Text>
-    </Pressable>
-  );
-  const hold = (icon: 'chevL' | 'chevR' | 'textSize' | 'arrowL' | 'mic', label: string, onPress: () => void, disabled?: boolean, on?: boolean) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled, expanded: on }} disabled={disabled} onPress={onPress} style={{ opacity: disabled ? 0.3 : 1, marginRight: 3, marginBottom: 3 }}>
-      {({ pressed }) => (
-        <Sticker fill={on ? th.ink : th.bg} stroke={th.ink} shadow={th.ink} off={3} r={24} seed={icon.length + 2} sw={1.8} sunk={pressed} contentStyle={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name={icon} size={22} bold color={on ? th.bg : th.ink} />
-        </Sticker>
-      )}
-    </Pressable>
-  );
-
   return (
     <View style={{ flex: 1, backgroundColor: bg, paddingTop: insets.top }}>
       <StatusBar style={night ? 'light' : 'dark'} />
       <Grain />
       <View style={{ height: 66, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 }}>
-        {hold('arrowL', 'Geri', () => (router.canGoBack() ? router.back() : router.replace('/')))}
+        <Hold th={th} icon="arrowL" label="Geri" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
         <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', backgroundColor: night ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)', borderRadius: 999, padding: 3 }}>
-          {toggle('Sesli', playing, () => !playing && play())}
-          {toggle('Metin', !playing && mode === 'text', () => { pause(); setMode('text'); })}
-          {toggle('Sayfa', mode === 'page', () => { pause(); stopListen(); setMode('page'); })}
+          <Toggle th={th} label="Sesli" on={playing} onPress={() => !playing && play()} />
+          <Toggle th={th} label="Metin" on={!playing && mode === 'text'} onPress={() => { pause(); setMode('text'); }} />
+          <Toggle th={th} label="Sayfa" on={mode === 'page'} onPress={() => { pause(); stopListen(); setMode('page'); }} />
         </View>
-        {hold('textSize', 'Okuma ayarları', () => setShowSettings(s => !s), false, showSettings)}
+        <Hold th={th} icon="textSize" label="Okuma ayarları" onPress={() => setShowSettings(s => !s)} on={showSettings} />
       </View>
       {!!tr && !!trPages && (
         <View accessibilityRole="radiogroup" style={{ alignSelf: 'center', flexDirection: 'row', backgroundColor: night ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)', borderRadius: 999, padding: 3 }}>
-          {toggle('English', !inTr, () => setLangTo('en'))}
-          {toggle('Türkçe', inTr, () => setLangTo('tr'))}
+          <Toggle th={th} label="English" on={!inTr} onPress={() => setLangTo('en')} />
+          <Toggle th={th} label="Türkçe" on={inTr} onPress={() => setLangTo('tr')} />
         </View>
       )}
       <View style={{ flex: 1 }}>
         {mode === 'page' ? (
           pdf ? <PdfPageView uri={pdf} page={page} bg={bg} /> : (
-            <Text style={{ ...T.body, color: th.mute, textAlign: 'center', padding: 32 }}>Bu kitap için sayfa görünümü yok (PDF kayıtlı değil). Bir PDF'ten eklediysen aynı dosyayı bir kez daha seç, sayfa görünümü açılır.</Text>
+            <Text style={{ ...T.body, color: th.mute, textAlign: 'center', padding: 32 }}>Bu kitap için sayfa görünümü yok. Fotoğraflar saklanmaz; PDF’ten eklediysen aynı dosyayı bir kez daha seç.</Text>
           )
         ) : <>
         <ScrollView ref={scroll} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 26, paddingTop: 10, gap: 20, paddingBottom: 130 }} scrollEventThrottle={250}
@@ -440,7 +448,7 @@ export default function Reader() {
         <Text style={{ fontFamily: F.uiSemi, fontSize: 13, color: th.mute }}>{inTr ? `Türkçe · sayfa ${page} / ${total}` : `Sayfa ${page} / ${total}`} · sayfaya git</Text>
       </Pressable>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', paddingHorizontal: 16, paddingBottom: insets.bottom + 10, paddingTop: 4 }}>
-        {hold('chevL', 'Önceki sayfa', () => goTo(page - 1), page <= 1)}
+        <Hold th={th} icon="chevL" label="Önceki sayfa" onPress={() => goTo(page - 1)} disabled={page <= 1} />
         <Pressable accessibilityRole="button" accessibilityLabel={playing ? 'Durdur' : 'Sesli oku'} onPress={play} style={{ flex: 1, marginRight: 5, marginBottom: 5 }}>
           {({ pressed }) => (
             <Sticker fill={th.bar} stroke={th.bar} shadow={night ? C.cream : C.orange} off={5} r={29} seed={12} sunk={pressed} contentStyle={{ height: 56, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10 }}>
@@ -449,8 +457,8 @@ export default function Reader() {
             </Sticker>
           )}
         </Pressable>
-        {hold('mic', listening ? 'Takibi durdur' : 'Sesimi takip et', () => (listening ? stopListen() : startListen()), inTr, listening)}
-        {hold('chevR', 'Sonraki sayfa', () => goTo(page + 1), page >= total)}
+        <Hold th={th} icon="mic" label={listening ? 'Takibi durdur' : 'Sesimi takip et'} onPress={() => (listening ? stopListen() : startListen())} disabled={inTr} on={listening} />
+        <Hold th={th} icon="chevR" label="Sonraki sayfa" onPress={() => goTo(page + 1)} disabled={page >= total} />
       </View>
     </View>
   );

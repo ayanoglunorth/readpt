@@ -79,17 +79,6 @@ test('a cloze miss at a hard level and a hit at an easy one move the estimate th
   assert.ok(DS.abilityQuantile(lo, 0.5) < DS.abilityQuantile(hi, 0.5));
 });
 
-test('abilityAfterQuiz: yeses on hard words raise the estimate, nos on words above the level only nudge it down, unranked words are ignored', () => {
-  const hard = ['abolish', 'abandon', 'accuse', 'affect', 'bellow', 'bloody'].map(word => ({ word, known: true }));
-  const s = DS.abilityNew('B1');
-  assert.ok(DS.abilityQuantile(DS.abilityAfterQuiz(s, hard), 0.5) > DS.abilityQuantile(s, 0.5));
-  const nos = ['abolish', 'bellow'].map(word => ({ word, known: false }));
-  const m0 = DS.abilityQuantile(s, 0.5), m1 = DS.abilityQuantile(DS.abilityAfterQuiz(s, nos), 0.5);
-  assert.ok(m1 <= m0 && m1 > 0.6 * m0);
-  assert.deepStrictEqual(DS.abilityAfterQuiz(s, [{ word: 'xyzzy', known: true }]).post, s.post);
-  assert.deepStrictEqual(DS.abilityAfterQuiz(s, []).post, s.post);
-});
-
 test('skipping a cloze item says "does not know" more firmly than a wrong guess', () => {
   const s = DS.abilityNew('C1');
   const wrong = DS.abilityUpdate(s, { kind: 'cloze', rank: 3700 }, false);

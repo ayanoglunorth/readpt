@@ -6,6 +6,7 @@ type Native = { scan: typeof import('react-native-document-scanner-plugin').defa
 let mod: Native | null | undefined;
 const native = (): Native | null => {
   if (mod === undefined) {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded lazily: throws without the native modules
     try { mod = { scan: require('react-native-document-scanner-plugin').default, recognize: require('@infinitered/react-native-mlkit-text-recognition').recognizeText }; } catch { mod = null; }
   }
   return mod;

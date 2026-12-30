@@ -1,6 +1,6 @@
 # readpt
 
-An Android-first app for learning English from a book you actually want to read. Import a PDF, choose a few pages, and take a short "do you know this word?" quiz on the words those pages contain. Then read with tap-to-translate and your phone's text-to-speech. Words you save go into a notebook with spaced-repetition practice and CSV or Anki export.
+An Android-first app for learning English from a book you actually want to read. Photograph the pages you are about to read (or import a PDF), take a short "do you know this word?" quiz on the words they contain, then read them with tap-to-translate and your phone's text-to-speech. Words you save go into a notebook with spaced-repetition practice and CSV or Anki export.
 
 It is built with Expo and React Native. The interface is in Turkish, and the target language is English.
 
@@ -10,16 +10,26 @@ Vocabulary apps teach words from a list somebody else chose. readpt starts from 
 
 ## What it does
 
-- Imports a PDF with selectable text. pdf.js runs inside a WebView and is bundled into the app, so reading works offline.
+- Scans pages of a paper book: the document scanner straightens and crops each page and on-device text recognition reads it. More pages can be added to the same book later. The photos are not kept.
+- Imports a PDF with selectable text too. pdf.js runs inside a WebView and is bundled into the app, so reading works offline.
 - Lets you pick a page range by typing two numbers, tapping a length preset, or touching a map of the whole book. The map shows what you have already read.
-- Scans pages from photos instead: the document scanner straightens and crops the page, on-device text recognition reads it, and the result is a book like any other. More pages can be added to it later.
 - Quizzes you on the words from those pages before you read them.
-- Translates a tapped word on the device when it can (ML Kit on Android, Apple Translation on iOS 18 and later). Otherwise it asks a small translation service for that single word. Sentences are never sent.
+- Translates a tapped word on the device when it can (ML Kit on Android, Apple Translation on iOS 18 and later). Otherwise it asks a small translation service for that single word.
 - Reads the page aloud with the phone's text-to-speech.
+- Follows your voice as you read aloud, with on-device speech recognition (Android 13 and later).
 - Saves words with their sentence, and schedules them for review at growing intervals. Exports to CSV and Anki.
 - Three reading surfaces: paper, sepia and night.
 
 The quiz, level test and review logic lives in `engine/`, plain JavaScript with no React, so it can be reused on iOS or elsewhere unchanged. It is a port of the engine in the [Looptions](https://github.com/ayanoglunorth/looptions) browser extension.
+
+## What leaves the phone
+
+A book is copyrighted, so its text stays on the phone.
+
+- Page scanning, text recognition, on-device translation and voice following run on the phone. Voice following is off when the phone has no offline speech model. Voices marked as network voices are not offered.
+- The one thing sent out is a single word, when the phone cannot translate it itself. `src/lookup.ts` refuses to send anything longer. The translation worker answers with Cloudflare Workers AI or Microsoft Translator.
+- The worker also receives anonymous totals of how many lookups were answered on the phone and by the worker.
+- Android's own backup may copy the app's data, book text included, to your Google account.
 
 ## Run it
 
@@ -27,15 +37,15 @@ You need Node.js and, for a phone build, the Android SDK or EAS Build.
 
 ```bash
 npm install
-npm test                   # 61 engine tests
+npm test                   # engine tests
 npx tsc --noEmit           # type check
 npx expo start --web       # browser preview
 npx expo run:android       # build and run on a device or emulator
 ```
 
-Copy `.env.example` to `.env` and set `EXPO_PUBLIC_LOOKUP_URL` to your own translation worker (the code is in the [Looptions](https://github.com/ayanoglunorth/looptions) repository) if you want lookups beyond on-device translation.
+Page scanning and voice following use native modules, so they need a development build (`npx expo run:android`), not Expo Go.
 
-Page scanning uses native modules, so it needs a development build (`npx expo run:android`), not Expo Go.
+Copy `.env.example` to `.env` and set `EXPO_PUBLIC_LOOKUP_URL` to your own translation worker (the code is in the [Looptions](https://github.com/ayanoglunorth/looptions) repository) if you want lookups beyond on-device translation.
 
 ## Layout
 

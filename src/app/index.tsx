@@ -113,8 +113,9 @@ export default function Home() {
               <View style={{ position: 'absolute', left: 100, top: 0 }}><Cover id="demo-c" title="İlk Kitap" w={130} lift /></View>
             </View>
             <Text style={{ ...T.hand, fontSize: 26, color: C.orangeDeep, transform: [{ rotate: '-2deg' }] }}>rafın henüz boş{'\u00A0'}</Text>
-            <Text style={{ ...styles.muted, textAlign: 'center', marginBottom: 12 }}>Metni seçilebilen bir PDF ekle. Okurken bilmediğin kelimeye dokun, anlamı ve sesi hemen gelsin.</Text>
-            <Btn label="PDF ekle" arrow onPress={() => pick()} disabled={!!job} style={{ alignSelf: 'stretch' }} />
+            <Text style={{ ...styles.muted, textAlign: 'center', marginBottom: 12 }}>Okuyacağın sayfaların fotoğrafını çek. Önce kelimelerini öğren, sonra oku ve dinle.</Text>
+            <Btn label="Sayfa tara" arrow onPress={() => photo.scan()} disabled={!!job || !!photo.busy} style={{ alignSelf: 'stretch' }} />
+            <Btn label="PDF ekle" kind="ghost" onPress={() => pick()} disabled={!!job} style={{ alignSelf: 'stretch' }} />
           </View>
         ) : (
           <View>
