@@ -2,9 +2,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type Prefs = { level: string; rate: number; lang: 'en-US' | 'en-GB'; font: number; placed: boolean; theme: number; dim: number; align: 'left' | 'justify'; leading: number; voice?: string };
-// tr: the paired Turkish PDF (pages stored under tr.id); offset shifts which Turkish page matches an English page.
-// src: 'photos' for a book made of scanned page photos (more pages can be added).
-export type Book = { id: string; title: string; pages: number; textPages: number; at: number; cover?: string; src?: 'photos'; tr?: { id: string; pages: number; offset: number } };
+export type Book = { id: string; title: string; pages: number; at: number; cover?: string };
 export type Pos = { page: number; para: number };
 export type SavedWord = { word: string; translation: string; from: 'en'; to: 'tr'; context: string; at: number; box?: number; due?: number };
 export type Vocab = Record<string, 'k' | 'l'>;
@@ -31,7 +29,6 @@ export const getBooks = () => read<Book[]>('books', []);
 export const addBook = (b: Book) => update<Book[]>('books', [], v => [b, ...v.filter(x => x.id !== b.id)]);
 /** cover: file name of the picture in the books folder (a new name per change, so no image cache goes stale); null removes it. */
 export const setBookCover = (id: string, cover: string | null) => update<Book[]>('books', [], v => v.map(b => (b.id === id ? { ...b, cover: cover ?? undefined } : b)));
-export const setBookTr = (id: string, tr: Book['tr'] | null) => update<Book[]>('books', [], v => v.map(b => (b.id === id ? { ...b, tr: tr ?? undefined } : b)));
 export const removeBook = (id: string) => update<Book[]>('books', [], v => v.filter(x => x.id !== id));
 
 export const getPos = (id: string) => read<Pos>('pos:' + id, { page: 1, para: 0 });

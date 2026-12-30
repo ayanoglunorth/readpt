@@ -29,6 +29,7 @@
       "expo-router",
       "expo-sharing",
       "expo-font",
+      "./plugins/backup-rules",
       [
         "expo-splash-screen",
         {

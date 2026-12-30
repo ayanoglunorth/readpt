@@ -1,15 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as Speech from 'expo-speech';
 import { Platform, Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 import { DS } from '../../../engine';
-import { loadAlign, loadPages, pdfUri, type Cuts } from '../../bookFiles';
-import PdfPageView from '../../pdf/PdfPageView';
+import { loadPages } from '../../bookFiles';
 import { lookup } from '../../lookup';
 import { canListen, listen, stop as stopListening } from '../../listen';
-import { DEFAULT_PREFS, addVocab, getBooks, getPos, getPrefs, saveWord, setBookTr, setPos, setPrefs, type Book, type Prefs } from '../../store';
+import { DEFAULT_PREFS, addVocab, getPos, getPrefs, saveWord, setPos, setPrefs, type Prefs } from '../../store';
 import { Icon } from '../../Icon';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { C, F, R, READ_THEMES, T } from '../../theme';
@@ -21,7 +20,7 @@ import { Btn, Chip, IconBtn, NumField, Segmented, styles } from '../../ui';
 const LEADING = [1.4, 1.62, 1.9];
 const NO_OFFLINE = 'Telefonda çevrimdışı İngilizce konuşma tanıma yok. Paket iniyorsa birazdan tekrar dene.';
 type Hl = { para: number; start: number; len: number } | null;
-type Sel = { word: string; context: string; from: 'en' | 'tr' }; // from: the language the word is in
+type Sel = { word: string; context: string };
 
 // A segment of the top mode/language switch.
 function Toggle({ th, label, on, onPress }: { th: (typeof READ_THEMES)[number]; label: string; on: boolean; onPress: () => void }) {
@@ -54,22 +53,16 @@ export default function Reader() {
   const [para, setPara] = useState(0);
   const [showJump, setShowJump] = useState(false);
   const [jumpTo, setJumpTo] = useState(1);
-  const [tr, setTr] = useState<Book['tr']>(undefined); // the paired Turkish PDF, if the book has one
-  const [trPages, setTrPages] = useState<string[][] | null>(null);
-  const [cuts, setCuts] = useState<Cuts | null>(null); // paragraph alignment of the two editions (DS.alignParas), when it could be made
-  const [lang, setLang] = useState<'en' | 'tr'>('en');
   const [prefs, setPrefsState] = useState<Prefs>(DEFAULT_PREFS);
   const [playing, setPlaying] = useState(false);
   const [hl, setHl] = useState<Hl>(null);
   const [sel, setSel] = useState<Sel | null>(null);
   const [listening, setListening] = useState(false); // following the reader's voice (src/listen.ts)
-  const [peek, setPeek] = useState(false); // the Turkish paragraph of the English one on screen, in a card
   const [note, setNote] = useState('');
   const [meaning, setMeaning] = useState<string | null | undefined>(undefined);
   const [saved, setSaved] = useState(false);
   const [showVoices, setShowVoices] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  const [mode, setMode] = useState<'text' | 'page'>('text'); // text: reflowed words; page: the PDF page as printed
   const [voices, setVoices] = useState<{ identifier: string; label: string }[]>([]);
 
   const scroll = useRef<ScrollViewInstance>(null);
@@ -88,10 +81,6 @@ export default function Reader() {
       const asked = Number(startPage);
       startPara.current = asked ? 0 : pos.para;
       setPara(startPara.current);
-      const t = (await getBooks()).find(b => b.id === id)?.tr;
-      setTr(t);
-      setTrPages(t ? await loadPages(t.id) : null);
-      setCuts(t ? await loadAlign(id) : null);
       setPrefsState(pr);
       setPages(p);
       setPage(Math.max(1, Math.min(asked || pos.page, p?.length ?? 1)));
@@ -124,7 +113,7 @@ export default function Reader() {
     });
   }, [id]);
 
-  const total = lang === 'tr' && trPages ? trPages.length : pages?.length ?? 0;
+  const total = pages?.length ?? 0;
   // Follower over page pg and the next one (the reader runs on past the page end), starting just before paragraph `from`.
   const arm = (pg: number, from: number) => {
     const ps = live.current.pages ?? [];
@@ -139,7 +128,7 @@ export default function Reader() {
     pause(); setSel(null);
     ys.current = []; restored.current = true; startPara.current = 0;
     setPage(n); setPara(0);
-    if (lang === 'en') setPos(id, { page: n, para: 0 });
+    setPos(id, { page: n, para: 0 });
     if (fol.current) arm(n, 0);
     scroll.current?.scrollTo({ y: 0, animated: false });
   };
@@ -174,7 +163,7 @@ export default function Reader() {
   const startListen = async () => {
     setNote('');
     if (!canListen()) return setNote('Bu sürümde mikrofon takibi yok: uygulamanın yeniden derlenmesi gerekiyor.');
-    pause(); setSel(null); setMode('text');
+    pause(); setSel(null);
     arm(page, startPara.current);
     const res = await listen(live.current.prefs.lang, heard, why => { stopListen(); setNote(why === 'language-not-supported' ? NO_OFFLINE : 'Dinleme durdu (' + why + ').'); });
     if (res !== 'ok') { fol.current = null; return setNote(res === 'denied' ? 'Mikrofon izni verilmedi.' : NO_OFFLINE); }
@@ -193,11 +182,11 @@ export default function Reader() {
   };
   const change = async (p: Partial<Prefs>) => { setPrefsState(x => ({ ...x, ...p })); await setPrefs(p); };
 
-  const choose = (word: string, context: string, from: 'en' | 'tr' = lang) => {
+  const choose = (word: string, context: string) => {
     pause();
-    setSel({ word, context, from }); setMeaning(undefined); setSaved(false);
-    lookup(word, true, from).then(setMeaning);
-    speak(word, from === 'tr' ? { lang: 'tr-TR', rate: 0.7 } : { lang: live.current.prefs.lang, rate: 0.7, voice: live.current.prefs.voice });
+    setSel({ word, context }); setMeaning(undefined); setSaved(false);
+    lookup(word, true).then(setMeaning);
+    speak(word, { lang: live.current.prefs.lang, rate: 0.7, voice: live.current.prefs.voice });
   };
   const save = async () => {
     if (!sel) return;
@@ -207,50 +196,19 @@ export default function Reader() {
     setSaved(true);
   };
 
-  const flat = useMemo(() => (cuts && pages && trPages ? { en: DS.flatten(pages), tr: DS.flatten(trPages) } : null), [cuts, pages, trPages]);
-  const pdfId = lang === 'tr' && tr && trPages ? tr.id : id;
-  const pdf = useMemo(() => pdfUri(pdfId), [pdfId]); // the stored PDF for the page view; null for a book imported before PDFs were kept
   const th = READ_THEMES[prefs.theme] ?? READ_THEMES[0];
   const night = prefs.theme === 2;
   if (!pages) return <View style={{ flex: 1, backgroundColor: th.bg }} />;
-  // Turkish view: the other edition, opened at the paragraph that matches the one on screen; there is no audio.
-  const inTr = lang === 'tr' && !!tr && !!trPages;
-  const paras = (inTr ? trPages![page - 1] : pages[page - 1]) ?? [];
-  // Without an alignment (a book paired before it existed, or none found) the pages are matched by the offset, from the top.
-  const setLangTo = (l: 'en' | 'tr') => {
-    if (l === lang) return;
-    pause(); stopListen(); setSel(null); setPeek(false);
-    let to: [number, number] = [DS.pairedPage(page, l === 'tr' ? tr!.offset : -tr!.offset, l === 'tr' ? tr!.pages : pages.length), 0];
-    if (flat) {
-      const [from, dest] = l === 'tr' ? [flat.en, flat.tr] : [flat.tr, flat.en];
-      const [f] = DS.alignAt(cuts, l === 'tr' ? 0 : 1, from.starts[page - 1] + startPara.current);
-      const [pg, pr] = DS.locate(dest.starts, Math.min(f, dest.texts.length - 1));
-      to = [pg + 1, pr];
-    }
-    ys.current = []; restored.current = true; startPara.current = to[1];
-    setPage(to[0]); setPara(to[1]); setLang(l);
-    scroll.current?.scrollTo({ y: 0, animated: false });
-    if (to[1] > 0) setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, (ys.current[to[1]] ?? 0) - 16), animated: false }), 150); // once the paragraphs have been measured
-    if (l === 'en') setPos(id, { page: to[0], para: to[1] });
-  };
-  const setOffset = async (offset: number) => { if (!tr) return; setTr({ ...tr, offset }); await setBookTr(id, { ...tr, offset }); };
+  const paras = pages[page - 1] ?? [];
   const f = prefs.font;
   const marked = hl?.para ?? para; // the paragraph the eye should be on: the one being read aloud, else the one at the top
   const bg = th.bg;
-  // The Turkish paragraph(s) that go with the English one on screen (the one read aloud or followed, else the one at the top).
-  const peekParas: string[] = peek && flat && !inTr ? (() => {
-    const [f, t] = DS.alignAt(cuts, 0, flat.en.starts[page - 1] + marked);
-    return flat.tr.texts.slice(f, Math.max(t, f + 1));
-  })() : [];
   const readFrom = () => speakPara(Math.min(startPara.current, Math.max(0, paras.length - 1)));
   const play = () => {
-    if (inTr) return;
     if (listening) stopListen();
     if (playing) return pause();
-    if (mode === 'page') { setMode('text'); setTimeout(readFrom, 80); return; } // the paragraphs must be on screen first
     readFrom();
   };
-  const garbled = DS.garbled(paras); // the PDF's fonts have no Unicode map: the text came out as symbols
   return (
     <View style={{ flex: 1, backgroundColor: bg, paddingTop: insets.top }}>
       <StatusBar style={night ? 'light' : 'dark'} />
@@ -259,23 +217,11 @@ export default function Reader() {
         <Hold th={th} icon="arrowL" label="Geri" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
         <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', backgroundColor: night ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)', borderRadius: 999, padding: 3 }}>
           <Toggle th={th} label="Sesli" on={playing} onPress={() => !playing && play()} />
-          <Toggle th={th} label="Metin" on={!playing && mode === 'text'} onPress={() => { pause(); setMode('text'); }} />
-          <Toggle th={th} label="Sayfa" on={mode === 'page'} onPress={() => { pause(); stopListen(); setMode('page'); }} />
+          <Toggle th={th} label="Metin" on={!playing} onPress={pause} />
         </View>
         <Hold th={th} icon="textSize" label="Okuma ayarları" onPress={() => setShowSettings(s => !s)} on={showSettings} />
       </View>
-      {!!tr && !!trPages && (
-        <View accessibilityRole="radiogroup" style={{ alignSelf: 'center', flexDirection: 'row', backgroundColor: night ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)', borderRadius: 999, padding: 3 }}>
-          <Toggle th={th} label="English" on={!inTr} onPress={() => setLangTo('en')} />
-          <Toggle th={th} label="Türkçe" on={inTr} onPress={() => setLangTo('tr')} />
-        </View>
-      )}
       <View style={{ flex: 1 }}>
-        {mode === 'page' ? (
-          pdf ? <PdfPageView uri={pdf} page={page} bg={bg} /> : (
-            <Text style={{ ...T.body, color: th.mute, textAlign: 'center', padding: 32 }}>Bu kitap için sayfa görünümü yok. Fotoğraflar saklanmaz; PDF’ten eklediysen aynı dosyayı bir kez daha seç.</Text>
-          )
-        ) : <>
         <ScrollView ref={scroll} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 26, paddingTop: 10, gap: 20, paddingBottom: 130 }} scrollEventThrottle={250}
           onContentSizeChange={() => {
             if (restored.current) return;
@@ -289,23 +235,17 @@ export default function Reader() {
             const p = DS.paraAt(ys.current, y);
             startPara.current = p;
             setPara(p);
-            if (!inTr) setPos(id, { page, para: p }); // paragraph numbers do not carry over between languages
+            setPos(id, { page, para: p });
           }}>
-          {garbled && (
-            <View style={{ gap: 12, alignItems: 'center', paddingVertical: 24 }}>
-              <Text style={{ ...T.body, color: th.mute, textAlign: 'center' }}>Bu sayfanın metni okunamadı: PDF’in yazı tipi harf bilgisi taşımıyor.{pdf ? ' Sayfayı olduğu gibi görebilirsin.' : ''}</Text>
-              {!!pdf && <Btn label="Sayfayı göster" kind="outline" onPress={() => { pause(); setMode('page'); }} />}
-            </View>
-          )}
-          {!paras.length && !garbled && <Text style={{ ...T.body, color: th.mute, textAlign: 'center' }}>Bu sayfada metin yok.</Text>}
-          {!garbled && paras.map((p, i) => (
-            <Text key={lang + page + ':' + i} onLayout={e => { ys.current[i] = e.nativeEvent.layout.y; }}
-              style={{ fontSize: f, lineHeight: f * LEADING[prefs.leading], textAlign: prefs.align, fontFamily: F.serif, color: th.ink, opacity: prefs.dim, backgroundColor: hl?.para === i ? (night ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.05)') : undefined, borderLeftWidth: 3, borderLeftColor: marked === i ? C.orange : 'transparent', paddingLeft: 10, marginLeft: -13, paddingTop: i === 0 && !inTr ? f * 0.7 : 0 }}>
+          {!paras.length && <Text style={{ ...T.body, color: th.mute, textAlign: 'center' }}>Bu sayfada metin yok.</Text>}
+          {paras.map((p, i) => (
+            <Text key={page + ':' + i} onLayout={e => { ys.current[i] = e.nativeEvent.layout.y; }}
+              style={{ fontSize: f, lineHeight: f * LEADING[prefs.leading], textAlign: prefs.align, fontFamily: F.serif, color: th.ink, opacity: prefs.dim, backgroundColor: hl?.para === i ? (night ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.05)') : undefined, borderLeftWidth: 3, borderLeftColor: marked === i ? C.orange : 'transparent', paddingLeft: 10, marginLeft: -13, paddingTop: i === 0 ? f * 0.7 : 0 }}>
               {DS.segments(p).map((s: { text: string; word: boolean; start: number }) => {
                 const on = hl?.para === i && s.word && hl.len > 0 && s.start >= hl.start && s.start < hl.start + hl.len;
                 return s.word
                   ? <Text key={s.start} onPress={() => choose(s.text, DS.sentenceAt(p, s.start))} style={on ? { backgroundColor: th.hi, color: night ? '#fff' : C.ink } : undefined}>
-                    {i === 0 && s.start === 0 && !inTr ? <Text style={{ fontSize: f * 2, lineHeight: f * LEADING[prefs.leading], fontFamily: F.black, color: th.cap }}>{s.text[0]}</Text> : s.text[0]}{s.text.slice(1)}
+                    {i === 0 && s.start === 0 ? <Text style={{ fontSize: f * 2, lineHeight: f * LEADING[prefs.leading], fontFamily: F.black, color: th.cap }}>{s.text[0]}</Text> : s.text[0]}{s.text.slice(1)}
                   </Text>
                   : <Text key={s.start}>{s.text}</Text>;
               })}
@@ -321,30 +261,15 @@ export default function Reader() {
           </Defs>
           <Rect width="100%" height="100%" fill="url(#fade)" />
         </Svg>
-        </>}
       </View>
-
-      {peek && !inTr && !!flat && (
-        <Sticker fill={C.card} stroke={C.ink} shadow={C.ink} off={5} r={R.sheet} seed={34} style={{ marginHorizontal: 14, marginBottom: 10, marginRight: 19 }} contentStyle={{ padding: 16, gap: 10 }}>
-          <ScrollView style={{ maxHeight: 190 }} showsVerticalScrollIndicator={false}>
-            {peekParas.map((p, i) => (
-              <Text key={i} style={{ fontFamily: F.serif, fontSize: 18, lineHeight: 27, color: C.ink, marginBottom: 8 }}>
-                {DS.segments(p).map((sg: { text: string; word: boolean; start: number }) => (
-                  <Text key={sg.start} onPress={sg.word ? () => choose(sg.text, DS.sentenceAt(p, sg.start), 'tr') : undefined}>{sg.text}</Text>
-                ))}
-              </Text>
-            ))}
-          </ScrollView>
-        </Sticker>
-      )}
 
       {sel && (
         <Sticker fill={C.card} stroke={C.ink} shadow={C.ink} off={5} r={R.sheet} seed={31} style={{ marginHorizontal: 14, marginBottom: 10, marginRight: 19 }} contentStyle={{ padding: 18, gap: 10 }}>
           <Text style={{ fontFamily: F.black, fontSize: 32, lineHeight: 36, letterSpacing: -1, color: C.ink }}>{sel.word}</Text>
           <Text style={{ fontFamily: F.hand, fontSize: 30, lineHeight: 32, color: C.orangeDeep }}>{meaning === undefined ? '…' : meaning ?? 'Anlam bulunamadı'}</Text>
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', marginTop: 4 }}>
-            {sel.from === 'tr' ? <View style={{ flex: 1 }} /> : <Btn label={saved ? 'Kaydedildi' : 'Kaydet'} kind={saved ? 'soft' : 'primary'} icon={saved ? 'check' : undefined} disabled={saved || meaning === undefined} onPress={save} style={{ flex: 1 }} />}
-            <IconBtn icon="sound" label="Dinle" size={56} onPress={() => speak(sel.word, sel.from === 'tr' ? { lang: 'tr-TR', rate: 0.7 } : { lang: prefs.lang, rate: 0.7, voice: prefs.voice })} />
+            <Btn label={saved ? 'Kaydedildi' : 'Kaydet'} kind={saved ? 'soft' : 'primary'} icon={saved ? 'check' : undefined} disabled={saved || meaning === undefined} onPress={save} style={{ flex: 1 }} />
+            <IconBtn icon="sound" label="Dinle" size={56} onPress={() => speak(sel.word, { lang: prefs.lang, rate: 0.7, voice: prefs.voice })} />
             <IconBtn icon="close" label="Kapat" size={56} onPress={() => { setSel(null); stop(); }} />
           </View>
         </Sticker>
@@ -381,16 +306,6 @@ export default function Reader() {
               </Pressable>
             ))}
           </View>
-          {!!tr && !cuts && (
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text style={{ ...T.body, fontSize: 15, color: C.muted }}>Türkçe sayfa farkı</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <IconBtn icon="minus" label="Farkı azalt" onPress={() => setOffset(Math.max(-50, tr.offset - 1))} />
-                <Text style={{ fontFamily: F.black, fontSize: 24, minWidth: 36, textAlign: 'center', color: C.ink }}>{tr.offset}</Text>
-                <IconBtn icon="plus" label="Farkı artır" onPress={() => setOffset(Math.min(50, tr.offset + 1))} />
-              </View>
-            </View>
-          )}
           <View style={{ gap: 8 }}>
             <Text style={{ ...T.body, fontSize: 15, color: C.muted }}>Yazı boyutu</Text>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
@@ -439,13 +354,8 @@ export default function Reader() {
       )}
 
       {!!note && <Text style={{ fontFamily: F.uiMed, fontSize: 13, textAlign: 'center', color: th.mute, paddingHorizontal: 24 }}>{note}</Text>}
-      {!!flat && !inTr && mode === 'text' && (
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: peek }} onPress={() => setPeek(v => !v)} style={{ alignSelf: 'center', paddingVertical: 6, paddingHorizontal: 16 }}>
-          <Text style={{ fontFamily: F.uiSemi, fontSize: 14, color: th.ink }}>{peek ? 'Türkçesini gizle' : 'Türkçesini göster'}</Text>
-        </Pressable>
-      )}
       <Pressable accessibilityRole="button" accessibilityLabel="Sayfaya git" onPress={() => { setJumpTo(page); setShowJump(v => !v); }} style={{ alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 16 }}>
-        <Text style={{ fontFamily: F.uiSemi, fontSize: 13, color: th.mute }}>{inTr ? `Türkçe · sayfa ${page} / ${total}` : `Sayfa ${page} / ${total}`} · sayfaya git</Text>
+        <Text style={{ fontFamily: F.uiSemi, fontSize: 13, color: th.mute }}>Sayfa {page} / {total} · sayfaya git</Text>
       </Pressable>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', paddingHorizontal: 16, paddingBottom: insets.bottom + 10, paddingTop: 4 }}>
         <Hold th={th} icon="chevL" label="Önceki sayfa" onPress={() => goTo(page - 1)} disabled={page <= 1} />
@@ -457,7 +367,7 @@ export default function Reader() {
             </Sticker>
           )}
         </Pressable>
-        <Hold th={th} icon="mic" label={listening ? 'Takibi durdur' : 'Sesimi takip et'} onPress={() => (listening ? stopListen() : startListen())} disabled={inTr} on={listening} />
+        <Hold th={th} icon="mic" label={listening ? 'Takibi durdur' : 'Sesimi takip et'} onPress={() => (listening ? stopListen() : startListen())} on={listening} />
         <Hold th={th} icon="chevR" label="Sonraki sayfa" onPress={() => goTo(page + 1)} disabled={page >= total} />
       </View>
     </View>

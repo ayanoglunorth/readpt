@@ -1,4 +1,4 @@
-// One-word English -> Turkish (or Turkish -> English) meaning from the Looptions Worker (Microsoft Translator free tier + cache). Words only, never a sentence.
+// One-word English -> Turkish meaning from the Looptions Worker (Microsoft Translator free tier + cache). Words only, never a sentence.
 import { Platform } from 'react-native';
 import { DS } from '../engine';
 import { addStats, getTranslations, putTranslation, takeStats } from './store';
@@ -6,12 +6,11 @@ import { addStats, getTranslations, putTranslation, takeStats } from './store';
 // Set EXPO_PUBLIC_LOOKUP_URL (see .env.example) to the address of your own translation worker.
 const URL = process.env.EXPO_PUBLIC_LOOKUP_URL ?? '';
 
-// Keys are the lower-case word; a Turkish word is prefixed `tr:` (also its cache key).
+// Keys are the lower-case word.
 const fetcher = DS.limitedFetcher(async (key: string) => {
-  const from = key.startsWith('tr:') ? 'tr' : 'en';
   const r = await fetch(URL, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text: key.replace(/^tr:/, ''), from, to: from === 'en' ? 'tr' : 'en' }), signal: AbortSignal.timeout(8000),
+    body: JSON.stringify({ text: key, from: 'en', to: 'tr' }), signal: AbortSignal.timeout(8000),
   });
   const j = await r.json();
   if (!j.text) throw new Error(j.error || 'empty');
@@ -27,11 +26,11 @@ function engine() {
 }
 
 // On-device engine (Apple Translation on iOS 18+, Google ML Kit on Android). Null when unavailable, model not downloaded yet, or no real translation.
-async function onDevice(word: string, from: 'en' | 'tr'): Promise<string | null> {
+async function onDevice(word: string): Promise<string | null> {
   try {
     const e = engine();
     if (!e) return null;
-    const r = await e.onTranslateTask({ input: word, sourceLangCode: from, targetLangCode: from === 'en' ? 'tr' : 'en' });
+    const r = await e.onTranslateTask({ input: word, sourceLangCode: 'en', targetLangCode: 'tr' });
     const out = [r.translatedTexts].flat()[0];
     const text = typeof out === 'string' ? out.trim() : '';
     return text && text.toLowerCase() !== word ? text : null;
@@ -58,19 +57,18 @@ export function prepareOnDevice(): void {
   else e.onTranslateTask({ input: 'hello', sourceLangCode: 'en', targetLangCode: 'tr' }).catch(() => {});
 }
 
-/** Meaning of `word` (in language `from`, English by default), or null when it cannot be had (offline, quota, unknown). */
-export async function lookup(word: string, urgent = false, from: 'en' | 'tr' = 'en'): Promise<string | null> {
-  const w = from === 'tr' ? word.toLocaleLowerCase('tr-TR') : word.toLowerCase();
-  const key = from === 'tr' ? 'tr:' + w : w;
-  const cached = (await getTranslations())[key];
+/** Turkish meaning of an English `word`, or null when it cannot be had (offline, quota, unknown). */
+export async function lookup(word: string, urgent = false): Promise<string | null> {
+  const w = word.toLowerCase();
+  const cached = (await getTranslations())[w];
   if (cached) return cached;
-  const local = await onDevice(w, from);
-  if (local) { putTranslation(key, local).catch(() => {}); count('device').catch(() => {}); return local; }
+  const local = await onDevice(w);
+  if (local) { putTranslation(w, local).catch(() => {}); count('device').catch(() => {}); return local; }
   if (!URL || !DS.isSingleWord(w)) return null; // copyright: a book is never sent out in pieces larger than one word
   count('worker').catch(() => {});
   try {
-    const text: string = await fetcher.get(key, urgent);
-    putTranslation(key, text).catch(() => {});
+    const text: string = await fetcher.get(w, urgent);
+    putTranslation(w, text).catch(() => {});
     return text;
   } catch { return null; }
 }

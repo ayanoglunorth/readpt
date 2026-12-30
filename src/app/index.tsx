@@ -6,7 +6,6 @@ import Svg, { Path } from 'react-native-svg';
 import { DS } from '../../engine';
 import { coverUri } from '../bookFiles';
 import { useFocusLoad } from '../hooks';
-import { useImport } from '../useImport';
 import { usePhotoImport } from '../usePhotoImport';
 import { getBooks, getPos, getPrefs, getWords, setPrefs } from '../store';
 import { BottomNav, TabEnter } from '../BottomNav';
@@ -31,7 +30,6 @@ export default function Home() {
   // First launch: the level test comes first (it can be skipped there).
   useEffect(() => { getPrefs().then(p => { if (!p.placed) router.replace('/placement'); }); }, []);
   const insets = useSafeAreaInsets();
-  const { job, msg, pick, cancel, extractor } = useImport();
   const photo = usePhotoImport();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]['v']>('all');
   const [lvl, setLvl] = useState<string | null>(null);
@@ -50,26 +48,19 @@ export default function Home() {
         <View style={{ paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={{ fontFamily: F.displayIt, fontSize: 26, letterSpacing: -0.6, color: C.ink }}>readpt<Text style={{ color: C.orange }}>.</Text></Text>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <IconBtn icon="camera" label="Sayfa tara" disabled={!!job || !!photo.busy} onPress={() => photo.scan()} />
-            <IconBtn icon="filePlus" label="PDF ekle" disabled={!!job} onPress={() => pick()} />
+            <IconBtn icon="camera" label="Sayfa tara" disabled={!!photo.busy} onPress={() => photo.scan()} />
           </View>
         </View>
 
         <View style={{ paddingHorizontal: 20, marginTop: 26, gap: 6 }}>
           <Text style={{ ...T.display, color: C.ink }}>Bugün ne</Text>
           <Marked style={{ ...T.display, color: C.ink }}>okuyoruz?</Marked>
-          {job ? (
-            <View style={{ gap: 8, marginTop: 12 }}>
-              <Text style={styles.muted}>“{job.title}” okunuyor {job.total ? `${job.n} / ${job.total}` : '…'}</Text>
-              <Progress value={job.total ? job.n / job.total : 0} />
-              <Btn label="İptal" kind="ghost" onPress={cancel} style={{ alignSelf: 'flex-start' }} />
-            </View>
-          ) : photo.busy ? (
+          {photo.busy ? (
             <View style={{ gap: 8, marginTop: 12 }}>
               <Text style={styles.muted}>Sayfalar okunuyor {photo.busy.n + 1} / {photo.busy.total}</Text>
               <Progress value={photo.busy.n / photo.busy.total} />
             </View>
-          ) : !!(msg || photo.msg) && <Text style={{ ...styles.muted, color: C.danger }}>{msg || photo.msg}</Text>}
+          ) : !!photo.msg && <Text style={{ ...styles.muted, color: C.danger }}>{photo.msg}</Text>}
         </View>
 
         {going && (
@@ -114,8 +105,7 @@ export default function Home() {
             </View>
             <Text style={{ ...T.hand, fontSize: 26, color: C.orangeDeep, transform: [{ rotate: '-2deg' }] }}>rafın henüz boş{'\u00A0'}</Text>
             <Text style={{ ...styles.muted, textAlign: 'center', marginBottom: 12 }}>Okuyacağın sayfaların fotoğrafını çek. Önce kelimelerini öğren, sonra oku ve dinle.</Text>
-            <Btn label="Sayfa tara" arrow onPress={() => photo.scan()} disabled={!!job || !!photo.busy} style={{ alignSelf: 'stretch' }} />
-            <Btn label="PDF ekle" kind="ghost" onPress={() => pick()} disabled={!!job} style={{ alignSelf: 'stretch' }} />
+            <Btn label="Sayfa tara" arrow onPress={() => photo.scan()} disabled={!!photo.busy} style={{ alignSelf: 'stretch' }} />
           </View>
         ) : (
           <View>
@@ -137,7 +127,7 @@ export default function Home() {
               </Pressable>
             ))}
             {!!all.length && filter === 'all' && (
-              <Pressable accessibilityRole="button" accessibilityLabel="PDF ekle" disabled={!!job} onPress={() => pick()} style={{ width: TW }}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Yeni kitap tara" disabled={!!photo.busy} onPress={() => photo.scan()} style={{ width: TW }}>
                 <View style={{ width: TW, height: COVER_H, borderRadius: 8, backgroundColor: C.paper2, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
                   <Icon name="plus" bold size={28} color={C.ink} />
                   <Text style={{ ...T.hand, fontSize: 22, color: C.ink }}>yeni kitap{'\u00A0'}</Text>
@@ -190,9 +180,6 @@ export default function Home() {
         <Grain />
       </ScrollView>
       </TabEnter>
-      <View style={{ height: 0, width: 0, overflow: 'hidden' }}>
-        {extractor}
-      </View>
       <BottomNav active="home" due={info?.due ?? 0} />
     </View>
   );

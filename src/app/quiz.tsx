@@ -25,7 +25,7 @@ export default function QuizScreen() {
   useEffect(() => {
     (async () => {
       const [pages, prefs, vocab] = await Promise.all([loadPages(id), getPrefs(), getVocab()]);
-      const texts = (pages ?? []).slice(+from - 1, +to).filter(p => !DS.garbled(p)).flat(); // symbol-soup pages only yield junk words
+      const texts = (pages ?? []).slice(+from - 1, +to).flat();
       const words = DS.pickBookWords(texts, DS.LEVELS.indexOf(prefs.level), vocab, +n);
       const q = DS.quizStart(words);
       setTexts(texts);

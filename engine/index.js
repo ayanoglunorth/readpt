@@ -10,11 +10,9 @@ import './placement.js';
 import './review.js';
 import './export.js';
 import './book.js';
-import './align.js';
 import './follow.js';
 import './ocr.js';
 import './quiz.js';
-import './hash.js';
 
 export { DS };
 export default DS;

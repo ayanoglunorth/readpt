@@ -1,4 +1,4 @@
-// Text from a photographed book page (ML Kit blocks) to the paragraph strings the rest of the app uses (DS.buildPages does the same for PDFs).
+// Text from a photographed book page (ML Kit blocks) to the paragraph strings the rest of the app uses.
 // Pure; ASCII letter classes only (Hermes has no Unicode property escapes).
 import { DS } from './ds.js';
 

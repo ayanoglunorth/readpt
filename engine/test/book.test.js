@@ -6,7 +6,6 @@ import '../freq-big.js';
 import DS from '../vocab.js';
 import '../book.js';
 
-const line = (str, y) => ({ str, x: 50, y, h: 12 });
 const words = r => r.map(w => w.word);
 
 test('bookHeadword: inflection folds to a base outside the CEFR lists, with a level', () => {
@@ -38,17 +37,6 @@ test('pickBookWords: known words skipped, cap respected, most frequent first', (
   assert.strictEqual(words(DS.pickBookWords(t, 1, { dagger: 'k' })).includes('dagger'), false);
   assert.strictEqual(DS.pickBookWords(t, 1, {}, 1).length, 1);
   assert.strictEqual(DS.pickBookWords(t, 1, {})[0].word, 'dagger');
-});
-
-test('buildPages: joins hyphenated lines, splits paragraphs, drops header and page numbers', () => {
-  const page = n => ({ items: [line('MY BOOK TITLE', 800), line('He was walk-', 700), line('ing home.', 686), line('Second paragraph.', 640), line(String(n), 40)] });
-  const pages = DS.buildPages([page(1), page(2), page(3)]);
-  assert.deepStrictEqual(pages[0], ['He was walking home.', 'Second paragraph.']);
-  assert.strictEqual(pages.length, 3);
-});
-
-test('buildPages: a page without text items gives no paragraphs', () => {
-  assert.deepStrictEqual(DS.buildPages([{ items: [] }]), [[]]);
 });
 
 test('clampRange: ordered and inside the book', () => {
@@ -87,23 +75,4 @@ test('paraAt: last paragraph at or above y', () => {
   assert.strictEqual(DS.paraAt([0, 100, 250], 999), 2);
   assert.strictEqual(DS.paraAt([], 5), 0);
   assert.strictEqual(DS.paraAt([0, 100], -5), 0);
-});
-
-test('pairedPage: offset and clamp', () => {
-  assert.strictEqual(DS.pairedPage(10, 2, 300), 12);
-  assert.strictEqual(DS.pairedPage(1, -3, 300), 1);
-  assert.strictEqual(DS.pairedPage(299, 5, 300), 300);
-});
-
-test('garbled: symbol soup from an unmapped font is flagged, real prose in English and Turkish is not', () => {
-  assert.ok(DS.garbled([';" "$8 "$:"8 $ 9:8G#8"& <"    \'; &;" 8&$  & ?, =" ;"  88 $;\' 8":::;" $   $ $']));
-  assert.ok(!DS.garbled(['George ran after the paper boat that Bill had made, while the rain fell on the window.']));
-  assert.ok(!DS.garbled(['George’un peşinden koştuğu kağıttan gemi Bill’in eseriydi. Onu yatağına oturmuş görmüştü.']));
-  assert.ok(!DS.garbled(['1 2'])); // too short to judge
-});
-
-test('buildPages: a first-line indent starts a paragraph even with no gap between lines', () => {
-  const at = (str, y, x) => ({ str, x, y, h: 12 });
-  const [paras] = DS.buildPages([{ items: [at('One begins here', 700, 62), at('and goes on.', 686, 50), at('Two begins here', 672, 62), at('and ends.', 658, 50)] }]);
-  assert.deepStrictEqual(paras, ['One begins here and goes on.', 'Two begins here and ends.']);
 });

@@ -30,7 +30,7 @@ const MOTIFS: ((p: P) => React.ReactNode)[] = [
 export const COVER_RATIO = 1.42;
 
 // Cover of a book, built like one: board with a hinge groove near the spine, a soft sheen, and the page block showing on the right.
-// `img` is a picture file (page 1 of the PDF or the user's own); without it the typographic cover is drawn. `tilt` leans it like a book on a shelf.
+// `img` is a picture file (the user's own); without it the typographic cover is drawn. `tilt` leans it like a book on a shelf.
 export function Cover({ id, title, w = 120, tilt = 0, lift, img }: { id: string; title: string; w?: number; tilt?: number; lift?: boolean; img?: string }) {
   const t = toneOf(id);
   const h = Math.round(w * COVER_RATIO);

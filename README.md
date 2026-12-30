@@ -1,6 +1,6 @@
 # readpt
 
-An Android-first app for learning English from a book you actually want to read. Photograph the pages you are about to read (or import a PDF), take a short "do you know this word?" quiz on the words they contain, then read them with tap-to-translate and your phone's text-to-speech. Words you save go into a notebook with spaced-repetition practice and CSV or Anki export.
+An Android-first app for learning English from a book you actually want to read. Photograph the pages you are about to read, take a short "do you know this word?" quiz on the words they contain, then read them with tap-to-translate and your phone's text-to-speech. Words you save go into a notebook with spaced-repetition practice and CSV or Anki export.
 
 It is built with Expo and React Native. The interface is in Turkish, and the target language is English.
 
@@ -10,8 +10,7 @@ Vocabulary apps teach words from a list somebody else chose. readpt starts from 
 
 ## What it does
 
-- Scans pages of a paper book: the document scanner straightens and crops each page and on-device text recognition reads it. More pages can be added to the same book later. The photos are not kept.
-- Imports a PDF with selectable text too. pdf.js runs inside a WebView and is bundled into the app, so reading works offline.
+- Scans pages of a paper book: the document scanner straightens and crops each page and on-device text recognition reads it. More pages can be added to the same book later. The page images are deleted as soon as their text is read.
 - Lets you pick a page range by typing two numbers, tapping a length preset, or touching a map of the whole book. The map shows what you have already read.
 - Quizzes you on the words from those pages before you read them.
 - Translates a tapped word on the device when it can (ML Kit on Android, Apple Translation on iOS 18 and later). Otherwise it asks a small translation service for that single word.
@@ -29,7 +28,8 @@ A book is copyrighted, so its text stays on the phone.
 - Page scanning, text recognition, on-device translation and voice following run on the phone. Voice following is off when the phone has no offline speech model. Voices marked as network voices are not offered.
 - The one thing sent out is a single word, when the phone cannot translate it itself. `src/lookup.ts` refuses to send anything longer. The translation worker answers with Cloudflare Workers AI or Microsoft Translator.
 - The worker also receives anonymous totals of how many lookups were answered on the phone and by the worker.
-- Android's own backup may copy the app's data, book text included, to your Google account.
+- Book text is left out of Android's cloud backup (`plugins/backup-rules.js`). Saved words, each with its sentence, are backed up to your Google account like other app data. A direct phone-to-phone transfer copies everything.
+- ML Kit (scanning, text recognition, translation) processes on the phone and sends Google usage metrics such as device information and performance, not images or text.
 
 ## Run it
 
@@ -52,8 +52,8 @@ Copy `.env.example` to `.env` and set `EXPO_PUBLIC_LOOKUP_URL` to your own trans
 ```text
 engine/   quiz, placement test, spaced repetition, export (plain JS, tested)
 src/app/  screens (Expo Router)
-src/pdf/  pdf.js running in a WebView
-scripts/  rebuilds the word-frequency list and the inlined pdf.js
+plugins/  Expo config plugin for the Android backup rules
+scripts/  rebuild the word-frequency list and the icons
 docs/     design notes
 ```
 
